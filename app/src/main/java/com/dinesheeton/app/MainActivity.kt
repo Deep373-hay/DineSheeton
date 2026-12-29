@@ -1,7 +1,9 @@
 package com.dinesheeton.app
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
@@ -15,6 +17,7 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -26,21 +29,43 @@ import com.dinesheeton.app.ui.components.DineBottomBar
 import com.dinesheeton.app.ui.components.GlassAmbientBackground
 import com.dinesheeton.app.ui.screens.*
 import com.dinesheeton.app.ui.theme.DineSheetonTheme
+import com.dinesheeton.app.ui.theme.GlassTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            DineSheetonTheme {
-                DinecisionApp()
+            val vm: DineSheetonViewModel = viewModel()
+            DineSheetonTheme(
+                themeMode = vm.themeMode,
+                accentStyle = vm.accentStyle,
+            ) {
+                val isDark = GlassTheme.palette.isDark
+                DisposableEffect(isDark) {
+                    enableEdgeToEdge(
+                        statusBarStyle = if (isDark) {
+                            SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                        },
+                        navigationBarStyle = if (isDark) {
+                            SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                        },
+                    )
+                    onDispose {}
+                }
+                DinecisionApp(vm)
             }
         }
     }
 }
 
 @Composable
-fun DinecisionApp(vm: DineSheetonViewModel = viewModel()) {
+fun DinecisionApp(vm: DineSheetonViewModel) {
+    val p = GlassTheme.palette
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(vm.snackbarMessage) {
@@ -57,6 +82,8 @@ fun DinecisionApp(vm: DineSheetonViewModel = viewModel()) {
         if (showOnboarding) {
             OnboardingScreen(
                 developerLabel = vm.developerCreditLabel,
+                themeMode = vm.themeMode,
+                onCycleTheme = vm::cycleThemeMode,
                 onDeveloperClick = vm::openTeamCredits,
                 onGetStarted = vm::completeOnboarding,
                 onLoginClick = vm::openLoginSheet,
@@ -72,7 +99,7 @@ fun DinecisionApp(vm: DineSheetonViewModel = viewModel()) {
                         SnackbarHost(hostState = snackbarHostState) { data ->
                             Snackbar(
                                 snackbarData = data,
-                                containerColor = Color(0xE80F172A),
+                                containerColor = if (p.isDark) Color(0xE61F2D27) else Color(0xE60F1814),
                                 contentColor = Color.White,
                             )
                         }

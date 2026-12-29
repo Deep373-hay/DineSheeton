@@ -29,20 +29,25 @@ import com.dinesheeton.app.data.DineSheetonViewModel
 import com.dinesheeton.app.ui.components.DineCard
 import com.dinesheeton.app.ui.components.DineHeader
 import com.dinesheeton.app.ui.components.GlossyGreenButton
-import com.dinesheeton.app.ui.theme.BrandColors
+import com.dinesheeton.app.ui.theme.GlassTheme
 
 @Composable
 fun ShoppingListScreen(vm: DineSheetonViewModel) {
+    val p = GlassTheme.palette
     val recommended = vm.stores.first()
+    val estimatedBill = vm.shoppingItems.sumOf { it.estimatedPrice }.coerceAtLeast(185)
+    val checkedCount = vm.shoppingItems.count { it.checked }
     var showQuickAdd by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
     var newQty by remember { mutableStateOf("") }
 
     Column(modifier = Modifier.fillMaxSize()) {
         DineHeader(
-            title = "Dinecision",
-            isHomeStyle = true,
+            title = "Bazaar list",
+            subtitle = "${vm.shoppingItems.size} items · est. ₹$estimatedBill",
+            themeMode = vm.themeMode,
             hasUpdateBadge = vm.availableUpdate != null,
+            onCycleTheme = vm::cycleThemeMode,
             onTeamClick = vm::openTeamCredits,
             onProfileClick = vm::openProfiles,
         )
@@ -52,45 +57,51 @@ fun ShoppingListScreen(vm: DineSheetonViewModel) {
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp)
-                .padding(bottom = 86.dp),
+                .padding(bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = "Smart Shopping List",
-                fontSize = 23.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = BrandColors.GreenDeep,
-                letterSpacing = (-0.4).sp,
-            )
-            Spacer(modifier = Modifier.height(3.dp))
-            Text(
-                text = "Auto-generated based on missing meal ingredients",
-                fontSize = 13.5.sp,
-                color = BrandColors.TextSecondary,
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            DineCard(contentPadding = PaddingValues(14.dp)) {
+            // Receipt-style frosted total strip
+            DineCard(cornerRadius = 20.dp, contentPadding = PaddingValues(15.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = "Missing Ingredients for Today",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = BrandColors.TextPrimary,
-                    )
-                    Text(
-                        text = "(${vm.shoppingItems.size} Items)",
-                        fontSize = 13.sp,
-                        color = BrandColors.TextSecondary,
-                    )
+                    Column {
+                        Text(
+                            text = "ESTIMATED BASKET",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.9.sp,
+                            color = p.textSecondary,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "₹$estimatedBill",
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.Black,
+                            color = p.textPrimary,
+                            letterSpacing = (-0.8).sp,
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = "$checkedCount / ${vm.shoppingItems.size} picked",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = p.accent,
+                        )
+                        Text(
+                            text = "Auto-synced with meals",
+                            fontSize = 11.sp,
+                            color = p.textSecondary,
+                        )
+                    }
                 }
+            }
 
-                Spacer(modifier = Modifier.height(8.dp))
-
+            // Grouped checklist glass sheet
+            DineCard(cornerRadius = 22.dp, contentPadding = PaddingValues(14.dp)) {
                 vm.shoppingItems.forEachIndexed { idx, item ->
                     Row(
                         modifier = Modifier
@@ -101,23 +112,23 @@ fun ShoppingListScreen(vm: DineSheetonViewModel) {
                     ) {
                         Box(
                             modifier = Modifier
-                                .padding(top = 1.dp)
+                                .padding(top = 2.dp)
                                 .size(22.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(if (item.checked) BrandColors.GreenPrimary else Color.White)
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(if (item.checked) p.accent else Color.Transparent)
                                 .border(
                                     1.6.dp,
-                                    if (item.checked) BrandColors.GreenPrimary else BrandColors.TextMuted,
-                                    RoundedCornerShape(6.dp),
+                                    if (item.checked) p.accent else p.textMuted,
+                                    RoundedCornerShape(7.dp),
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (item.checked) {
-                                Icon(Icons.Rounded.Check, "Checked", tint = Color.White, modifier = Modifier.size(15.dp))
+                                Icon(Icons.Rounded.Check, "Checked", tint = p.onAccent, modifier = Modifier.size(14.dp))
                             }
                         }
 
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(Modifier.width(12.dp))
 
                         Column(modifier = Modifier.weight(1f)) {
                             Row(
@@ -129,68 +140,56 @@ fun ShoppingListScreen(vm: DineSheetonViewModel) {
                                     text = item.name,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (item.checked) BrandColors.TextSecondary else BrandColors.TextPrimary,
+                                    color = if (item.checked) p.textMuted else p.textPrimary,
                                     textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None,
                                 )
                                 Text(
-                                    text = item.quantity,
-                                    fontSize = 13.5.sp,
-                                    color = BrandColors.TextSecondary,
-                                    fontWeight = FontWeight.Medium,
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(5.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(if (item.isMealMissing) BrandColors.AmberBg else BrandColors.PeachBg)
-                                    .border(
-                                        0.8.dp,
-                                        if (item.isMealMissing) BrandColors.AmberBorder.copy(alpha = 0.7f) else BrandColors.PeachBorder.copy(alpha = 0.7f),
-                                        RoundedCornerShape(7.dp),
-                                    )
-                                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                            ) {
-                                Text(
-                                    text = item.reason,
-                                    fontSize = 11.2.sp,
+                                    text = "${item.quantity} · ₹${item.estimatedPrice}",
+                                    fontSize = 12.5.sp,
+                                    color = p.textSecondary,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (item.isMealMissing) BrandColors.AmberText else BrandColors.PeachText,
                                 )
                             }
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = item.reason,
+                                fontSize = 11.2.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = if (item.isMealMissing) p.warnAccent else p.dealOrange,
+                            )
                         }
                     }
                     if (idx < vm.shoppingItems.lastIndex) {
-                        HorizontalDivider(color = BrandColors.DividerLight, thickness = 1.dp)
+                        HorizontalDivider(color = p.divider, thickness = 0.8.dp)
                     }
                 }
 
+                Spacer(Modifier.height(4.dp))
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     TextButton(
                         onClick = { showQuickAdd = !showQuickAdd },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
                     ) {
-                        Icon(Icons.Rounded.Add, null, tint = BrandColors.GreenPrimary, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Add, null, tint = p.accent, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Add item", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = BrandColors.GreenPrimary)
+                        Text("Add item", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = p.accent)
                     }
-                    if (vm.shoppingItems.any { it.checked }) {
+                    if (checkedCount > 0) {
                         TextButton(
                             onClick = vm::moveCheckedToPantry,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
                         ) {
-                            Text("Move checked to Pantry →", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = BrandColors.GreenDeep)
+                            Text("Move $checkedCount to Pantry →", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = p.accentDeep)
                         }
                     }
                 }
             }
 
             if (showQuickAdd) {
-                Spacer(Modifier.height(10.dp))
-                DineCard(contentPadding = PaddingValues(12.dp)) {
+                DineCard(cornerRadius = 18.dp, contentPadding = PaddingValues(13.dp)) {
                     OutlinedTextField(
                         value = newName,
                         onValueChange = { newName = it },
@@ -212,71 +211,79 @@ fun ShoppingListScreen(vm: DineSheetonViewModel) {
                                 vm.addShoppingItem(newName, newQty)
                                 newName = ""; newQty = ""; showQuickAdd = false
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = BrandColors.GreenPrimary),
+                            colors = ButtonDefaults.buttonColors(containerColor = p.accent),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.height(50.dp),
                         ) {
-                            Text("Add", fontWeight = FontWeight.Bold)
+                            Text("Add", fontWeight = FontWeight.Bold, color = p.onAccent)
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            DineCard(onClick = vm::openNearbyStores, contentPadding = PaddingValues(14.dp)) {
-                Text("Smart Store Recommendation", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = BrandColors.TextPrimary)
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.Top) {
+            // Store recommendation card
+            DineCard(cornerRadius = 20.dp, onClick = vm::openNearbyStores, contentPadding = PaddingValues(14.dp)) {
+                Text(
+                    text = "BEST MATCH NEARBY",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.9.sp,
+                    color = p.textSecondary,
+                )
+                Spacer(Modifier.height(9.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(BrandColors.GreenPillBg),
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(p.accentSoftBg)
+                            .border(0.8.dp, p.accentBorder, RoundedCornerShape(13.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Outlined.Storefront, null, tint = BrandColors.GreenPrimary, modifier = Modifier.size(24.dp))
+                        Icon(Icons.Outlined.Storefront, null, tint = p.accent, modifier = Modifier.size(22.dp))
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("${recommended.name} • ${recommended.distanceLabel}", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = BrandColors.TextPrimary)
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text("All ${vm.shoppingItems.size} items available • Estimated total: ₹${recommended.estimatedTotal}", fontSize = 12.5.sp, color = BrandColors.TextSecondary)
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "${recommended.name} · ${recommended.distanceLabel}",
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = p.textPrimary,
+                        )
+                        Text(
+                            text = "All ${vm.shoppingItems.size} items in stock · Est. ₹${recommended.estimatedTotal}",
+                            fontSize = 12.sp,
+                            color = p.textSecondary,
+                        )
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Star, null, tint = BrandColors.AmberIcon, modifier = Modifier.size(15.dp))
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text("${recommended.rating} ", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = BrandColors.TextPrimary)
-                            Text("(Verified Grocery Partner)", fontSize = 12.sp, color = BrandColors.TextSecondary)
+                            Icon(Icons.Rounded.Star, null, tint = p.warnAccent, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text("${recommended.rating} · Verified partner", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = p.textPrimary)
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
             GlossyGreenButton(
-                text = "Find Nearby Grocery Stores",
+                text = "Find Nearby Stores",
                 leadingIcon = Icons.Outlined.LocationOn,
                 onClick = vm::openNearbyStores,
                 height = 50.dp,
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
-
             OutlinedButton(
                 onClick = vm::openShareDialog,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.2.dp, BrandColors.GreenPrimary.copy(alpha = 0.7f)),
+                border = BorderStroke(1.2.dp, p.accentBorder),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color.White.copy(alpha = 0.72f),
-                    contentColor = BrandColors.GreenDeep,
+                    containerColor = p.glassFillBottom,
+                    contentColor = p.textPrimary,
                 ),
             ) {
-                Icon(Icons.Rounded.Share, null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Share Shopping List", fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                Icon(Icons.Rounded.Share, null, modifier = Modifier.size(17.dp), tint = p.accent)
+                Spacer(Modifier.width(8.dp))
+                Text("Share List", fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

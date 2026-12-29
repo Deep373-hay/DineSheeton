@@ -4,8 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val releaseVersionCode = (project.findProperty("appVersionCode") as? String)?.toIntOrNull() ?: 3
-val releaseVersionName = (project.findProperty("appVersionName") as? String) ?: "1.2.0"
+val releaseVersionCode = (project.findProperty("appVersionCode") as? String)?.toIntOrNull() ?: 4
+val releaseVersionName = (project.findProperty("appVersionName") as? String) ?: "1.3.0"
 
 android {
     namespace = "com.dinesheeton.app"

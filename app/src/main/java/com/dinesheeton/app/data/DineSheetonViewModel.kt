@@ -77,6 +77,27 @@ class DineSheetonViewModel(application: Application) : AndroidViewModel(applicat
     var snackbarMessage by mutableStateOf<String?>(null)
         private set
 
+    // Appearance & Per-Phone Wallpaper Palette State (Persisted!)
+    var themeMode by mutableStateOf(
+        runCatching {
+            com.dinesheeton.app.ui.theme.AppThemeMode.valueOf(
+                prefs.getString(KEY_THEME_MODE, com.dinesheeton.app.ui.theme.AppThemeMode.SYSTEM.name)
+                    ?: com.dinesheeton.app.ui.theme.AppThemeMode.SYSTEM.name,
+            )
+        }.getOrDefault(com.dinesheeton.app.ui.theme.AppThemeMode.SYSTEM),
+    )
+        private set
+
+    var accentStyle by mutableStateOf(
+        runCatching {
+            com.dinesheeton.app.ui.theme.AccentStyle.valueOf(
+                prefs.getString(KEY_ACCENT_STYLE, com.dinesheeton.app.ui.theme.AccentStyle.WALLPAPER.name)
+                    ?: com.dinesheeton.app.ui.theme.AccentStyle.WALLPAPER.name,
+            )
+        }.getOrDefault(com.dinesheeton.app.ui.theme.AccentStyle.WALLPAPER),
+    )
+        private set
+
     // Custom "Developed by" & 6-Member Group Presentation State (Persisted!)
     var customDeveloperName by mutableStateOf(
         prefs.getString(KEY_DEV_NAME, "Deep") ?: "Deep",
@@ -92,7 +113,7 @@ class DineSheetonViewModel(application: Application) : AndroidViewModel(applicat
 
     val developerCreditLabel: String
         get() = if (showTeamBadgeMode) {
-            "Developed by Deep & Team (6 Members)"
+            "Developed by Deep & Team · 6 Members"
         } else {
             "Developed by ${customDeveloperName.ifBlank { "Deep" }}"
         }
@@ -827,6 +848,31 @@ class DineSheetonViewModel(application: Application) : AndroidViewModel(applicat
     fun closeShareDialog() { showShareDialog = false }
     fun openLoginSheet() { showLoginSheet = true }
     fun closeLoginSheet() { showLoginSheet = false }
+    fun updateThemeMode(mode: com.dinesheeton.app.ui.theme.AppThemeMode) {
+        themeMode = mode
+        prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+        snackbarMessage = "Appearance: ${mode.label} mode"
+    }
+
+    fun cycleThemeMode() {
+        val next = when (themeMode) {
+            com.dinesheeton.app.ui.theme.AppThemeMode.SYSTEM -> com.dinesheeton.app.ui.theme.AppThemeMode.DARK
+            com.dinesheeton.app.ui.theme.AppThemeMode.DARK -> com.dinesheeton.app.ui.theme.AppThemeMode.LIGHT
+            com.dinesheeton.app.ui.theme.AppThemeMode.LIGHT -> com.dinesheeton.app.ui.theme.AppThemeMode.SYSTEM
+        }
+        updateThemeMode(next)
+    }
+
+    fun updateAccentStyle(style: com.dinesheeton.app.ui.theme.AccentStyle) {
+        accentStyle = style
+        prefs.edit().putString(KEY_ACCENT_STYLE, style.name).apply()
+        snackbarMessage = if (style == com.dinesheeton.app.ui.theme.AccentStyle.WALLPAPER) {
+            "Synced glass tint with your phone wallpaper!"
+        } else {
+            "Glass palette: ${style.label}"
+        }
+    }
+
     fun dismissUpdateDialog() { showUpdateDialog = false }
     fun clearSnackbar() { snackbarMessage = null }
     fun showMessage(msg: String) { snackbarMessage = msg }
@@ -835,5 +881,7 @@ class DineSheetonViewModel(application: Application) : AndroidViewModel(applicat
         private const val KEY_DEV_NAME = "custom_developer_name"
         private const val KEY_SHOW_TEAM_MODE = "show_team_badge_mode"
         private const val KEY_TEAM_JSON = "team_members_json"
+        private const val KEY_THEME_MODE = "app_theme_mode"
+        private const val KEY_ACCENT_STYLE = "app_accent_style"
     }
 }

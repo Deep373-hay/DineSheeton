@@ -6,7 +6,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -38,11 +37,12 @@ import com.dinesheeton.app.ui.components.AmberAlertBanner
 import com.dinesheeton.app.ui.components.DineCard
 import com.dinesheeton.app.ui.components.StylizedStoreMapCanvas
 import com.dinesheeton.app.ui.components.VerifiedGreenPill
-import com.dinesheeton.app.ui.theme.BrandColors
+import com.dinesheeton.app.ui.theme.GlassTheme
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProfilesBottomSheet(vm: DineSheetonViewModel) {
+    val p = GlassTheme.palette
     var addingMember by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var relation by remember { mutableStateOf("") }
@@ -51,8 +51,8 @@ fun ProfilesBottomSheet(vm: DineSheetonViewModel) {
 
     ModalBottomSheet(
         onDismissRequest = vm::closeProfiles,
-        containerColor = Color.White,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = p.sheetBg,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
         Column(
             modifier = Modifier
@@ -68,24 +68,12 @@ fun ProfilesBottomSheet(vm: DineSheetonViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {
-                    Text(
-                        text = "Household Profiles",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = BrandColors.TextPrimary,
-                    )
-                    Text(
-                        text = "${vm.members.size} members • Personal preferences & allergy guard",
-                        fontSize = 12.5.sp,
-                        color = BrandColors.TextSecondary,
-                    )
+                    Text("Household profiles", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = p.textPrimary)
+                    Text("${vm.members.size} members · diets & allergy guard", fontSize = 12.sp, color = p.textSecondary)
                 }
                 FilledTonalButton(
                     onClick = { addingMember = !addingMember },
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = BrandColors.GreenSoftBg,
-                        contentColor = BrandColors.GreenDark,
-                    ),
+                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = p.accentSoftBg, contentColor = p.accentDeep),
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 ) {
@@ -97,52 +85,26 @@ fun ProfilesBottomSheet(vm: DineSheetonViewModel) {
 
             if (addingMember) {
                 DineCard(contentPadding = PaddingValues(12.dp)) {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        label = { Text("Member Name") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Member Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = relation,
-                            onValueChange = { relation = it },
-                            label = { Text("Role (e.g., Sister)") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                        OutlinedTextField(
-                            value = allergy,
-                            onValueChange = { allergy = it },
-                            label = { Text("Allergy (optional)") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
+                        OutlinedTextField(value = relation, onValueChange = { relation = it }, label = { Text("Role") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = allergy, onValueChange = { allergy = it }, label = { Text("Allergy") }, singleLine = true, modifier = Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Vegetarian", "Pure Veg", "Non-Veg").forEach { d ->
-                            FilterChip(
-                                selected = dietType == d,
-                                onClick = { dietType = d },
-                                label = { Text(d, fontSize = 12.sp) },
-                            )
+                            FilterChip(selected = dietType == d, onClick = { dietType = d }, label = { Text(d, fontSize = 12.sp) })
                         }
                     }
                     Spacer(Modifier.height(8.dp))
                     Button(
-                        onClick = {
-                            vm.addMember(name, relation, dietType, allergy)
-                            name = ""; relation = ""; allergy = ""
-                            addingMember = false
-                        },
+                        onClick = { vm.addMember(name, relation, dietType, allergy); name = ""; relation = ""; allergy = ""; addingMember = false },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandColors.GreenPrimary),
+                        colors = ButtonDefaults.buttonColors(containerColor = p.accent),
                         shape = RoundedCornerShape(10.dp),
                     ) {
-                        Text("Save Household Member", fontWeight = FontWeight.Bold)
+                        Text("Save Member", fontWeight = FontWeight.Bold, color = p.onAccent)
                     }
                 }
             }
@@ -151,18 +113,10 @@ fun ProfilesBottomSheet(vm: DineSheetonViewModel) {
                 DineCard(contentPadding = PaddingValues(13.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
                         Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(Color(member.avatarColorHex)),
+                            modifier = Modifier.size(44.dp).clip(CircleShape).background(Color(member.avatarColorHex)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(
-                                text = member.avatarInitials,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                            )
+                            Text(member.avatarInitials, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
@@ -171,60 +125,26 @@ fun ProfilesBottomSheet(vm: DineSheetonViewModel) {
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    text = member.name,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = BrandColors.TextPrimary,
-                                )
+                                Text(member.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = p.textPrimary)
                                 Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(BrandColors.GreenSoftBg)
-                                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(p.accentSoftBg).padding(horizontal = 8.dp, vertical = 2.dp),
                                 ) {
-                                    Text(
-                                        text = member.dietType,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = BrandColors.GreenDark,
-                                    )
+                                    Text(member.dietType, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = p.accentDeep)
                                 }
                             }
-                            Text(
-                                text = member.relation,
-                                fontSize = 12.sp,
-                                color = BrandColors.TextSecondary,
-                            )
+                            Text(member.relation, fontSize = 12.sp, color = p.textSecondary)
                             Spacer(Modifier.height(6.dp))
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(5.dp),
-                            ) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 member.preferences.forEach { pref ->
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(BrandColors.AvatarBg)
-                                            .padding(horizontal = 7.dp, vertical = 2.5.dp),
-                                    ) {
-                                        Text(pref, fontSize = 11.sp, color = BrandColors.TextPrimary)
+                                    Box(modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(p.trackBg).padding(horizontal = 7.dp, vertical = 2.5.dp)) {
+                                        Text(pref, fontSize = 11.sp, color = p.textPrimary)
                                     }
                                 }
                                 member.allergies.forEach { alg ->
                                     Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(BrandColors.AmberBg)
-                                            .border(0.8.dp, BrandColors.AmberBorder, RoundedCornerShape(6.dp))
-                                            .padding(horizontal = 7.dp, vertical = 2.5.dp),
+                                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(p.warnBg).border(0.8.dp, p.warnBorder, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 2.5.dp),
                                     ) {
-                                        Text(
-                                            "Allergy: $alg",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = BrandColors.AmberText,
-                                        )
+                                        Text("Allergy: $alg", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = p.warnText)
                                     }
                                 }
                             }
@@ -239,126 +159,73 @@ fun ProfilesBottomSheet(vm: DineSheetonViewModel) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NearbyStoresBottomSheet(vm: DineSheetonViewModel) {
+    val p = GlassTheme.palette
     var selectedStoreId by remember { mutableStateOf(vm.stores.first().id) }
 
     ModalBottomSheet(
         onDismissRequest = vm::closeNearbyStores,
-        containerColor = Color.White,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = p.sheetBg,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = "Nearby Grocery Stores",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = BrandColors.TextPrimary,
-            )
-            Text(
-                text = "Matched with your shopping list & verified local deals",
-                fontSize = 12.5.sp,
-                color = BrandColors.TextSecondary,
-            )
+            Text("Nearby stores", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = p.textPrimary)
+            Text("Matched against your Bazaar List & live discounts", fontSize = 12.sp, color = p.textSecondary)
 
             StylizedStoreMapCanvas(
                 stores = vm.stores,
                 selectedStoreId = selectedStoreId,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(175.dp)
-                    .border(1.dp, BrandColors.CardBorder, RoundedCornerShape(14.dp)),
+                modifier = Modifier.fillMaxWidth().height(175.dp).border(1.dp, p.divider, RoundedCornerShape(14.dp)),
             )
 
             vm.stores.forEach { store ->
                 val isSelected = store.id == selectedStoreId
                 DineCard(
-                    borderColor = if (isSelected) BrandColors.GreenPrimary else BrandColors.CardBorder,
+                    borderColor = if (isSelected) p.accent else null,
                     contentPadding = PaddingValues(13.dp),
                     onClick = { selectedStoreId = store.id },
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top,
-                    ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = store.name,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = BrandColors.TextPrimary,
-                                )
+                                Text(store.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = p.textPrimary)
                                 if (store.isVerifiedPartner) {
                                     Spacer(Modifier.width(5.dp))
-                                    Icon(
-                                        Icons.Rounded.Verified,
-                                        contentDescription = "Verified",
-                                        tint = BrandColors.GreenPrimary,
-                                        modifier = Modifier.size(16.dp),
-                                    )
+                                    Icon(Icons.Rounded.Verified, "Verified", tint = p.accent, modifier = Modifier.size(16.dp))
                                 }
                             }
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = "${store.address} • ${store.distanceLabel}",
-                                fontSize = 12.sp,
-                                color = BrandColors.TextSecondary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "${store.availableItems}/${store.totalNeeded} list items • Est. ₹${store.estimatedTotal} • ${store.openHours}",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = BrandColors.GreenDark,
-                            )
+                            Text("${store.address} · ${store.distanceLabel}", fontSize = 12.sp, color = p.textSecondary)
+                            Text("${store.availableItems}/${store.totalNeeded} items · Est. ₹${store.estimatedTotal} · ${store.openHours}", fontSize = 11.8.sp, fontWeight = FontWeight.Medium, color = p.accentDeep)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Star, null, tint = BrandColors.AmberIcon, modifier = Modifier.size(15.dp))
+                            Icon(Icons.Rounded.Star, null, tint = p.warnAccent, modifier = Modifier.size(15.dp))
                             Spacer(Modifier.width(2.dp))
-                            Text("${store.rating}", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                            Text("${store.rating}", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = p.textPrimary)
                         }
                     }
-
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
-                            onClick = {
-                                vm.showMessage("Navigation preview opened for ${store.name} (${store.distanceLabel})")
-                                vm.closeNearbyStores()
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = BrandColors.GreenPrimary),
+                            onClick = { vm.showMessage("Navigation opened for ${store.name} (${store.distanceLabel})"); vm.closeNearbyStores() },
+                            colors = ButtonDefaults.buttonColors(containerColor = p.accent),
                             shape = RoundedCornerShape(10.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                             modifier = Modifier.height(36.dp),
                         ) {
-                            Icon(Icons.Outlined.LocationOn, null, modifier = Modifier.size(15.dp))
+                            Icon(Icons.Outlined.LocationOn, null, modifier = Modifier.size(15.dp), tint = p.onAccent)
                             Spacer(Modifier.width(4.dp))
-                            Text("Directions", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                            Text("Directions", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = p.onAccent)
                         }
                         OutlinedButton(
-                            onClick = {
-                                vm.showMessage("${store.activeDeals} verified discounts active at ${store.name}")
-                                vm.closeNearbyStores()
-                                vm.selectTab(MainTab.DEALS)
-                            },
-                            border = BorderStroke(1.dp, BrandColors.GreenPrimary),
+                            onClick = { vm.showMessage("${store.activeDeals} deals active at ${store.name}"); vm.closeNearbyStores(); vm.selectTab(MainTab.DEALS) },
+                            border = BorderStroke(1.dp, p.accentBorder),
                             shape = RoundedCornerShape(10.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             modifier = Modifier.height(36.dp),
                         ) {
-                            Text(
-                                "${store.activeDeals} Active Deals",
-                                fontSize = 12.sp,
-                                color = BrandColors.GreenDark,
-                                fontWeight = FontWeight.SemiBold,
-                            )
+                            Text("${store.activeDeals} Deals", fontSize = 12.sp, color = p.textPrimary, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -370,6 +237,7 @@ fun NearbyStoresBottomSheet(vm: DineSheetonViewModel) {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AddItemBottomSheet(vm: DineSheetonViewModel) {
+    val p = GlassTheme.palette
     var scannerMode by remember { mutableStateOf(vm.startScannerMode) }
     var name by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("500g") }
@@ -380,119 +248,52 @@ fun AddItemBottomSheet(vm: DineSheetonViewModel) {
     val scanLineY by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
+        animationSpec = infiniteRepeatable(animation = tween(1400, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
         label = "scanLine",
     )
 
     ModalBottomSheet(
         onDismissRequest = vm::closeAddItem,
-        containerColor = Color.White,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = p.sheetBg,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = "Add to Pantry Inventory",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = BrandColors.TextPrimary,
-            )
+            Text("Add pantry item", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = p.textPrimary)
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = scannerMode,
-                    onClick = { scannerMode = true },
-                    label = { Text("Quick Scan") },
-                    leadingIcon = { Icon(Icons.Outlined.QrCodeScanner, null, Modifier.size(16.dp)) },
-                )
-                FilterChip(
-                    selected = !scannerMode,
-                    onClick = { scannerMode = false },
-                    label = { Text("Manual Entry") },
-                    leadingIcon = { Icon(Icons.Rounded.Edit, null, Modifier.size(16.dp)) },
-                )
+                FilterChip(selected = scannerMode, onClick = { scannerMode = true }, label = { Text("Quick Scan") }, leadingIcon = { Icon(Icons.Outlined.QrCodeScanner, null, Modifier.size(16.dp)) })
+                FilterChip(selected = !scannerMode, onClick = { scannerMode = false }, label = { Text("Manual") }, leadingIcon = { Icon(Icons.Rounded.Edit, null, Modifier.size(16.dp)) })
             }
 
             if (scannerMode) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(140.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFF0F172A)),
+                    modifier = Modifier.fillMaxWidth().height(138.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF0A1210)),
                     contentAlignment = Alignment.Center,
                 ) {
+                    Box(modifier = Modifier.fillMaxWidth(0.75f).height(84.dp).border(2.dp, p.accentStrong, RoundedCornerShape(12.dp)))
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.75f)
-                            .height(86.dp)
-                            .border(2.dp, BrandColors.GreenPrimary, RoundedCornerShape(12.dp)),
+                        modifier = Modifier.fillMaxWidth(0.70f).height(2.5.dp).align(Alignment.TopCenter).offset(y = (28 + (scanLineY * 78)).dp).background(p.accent),
                     )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.70f)
-                            .height(2.5.dp)
-                            .align(Alignment.TopCenter)
-                            .offset(y = (28 + (scanLineY * 80)).dp)
-                            .background(Color(0xFF4ADE80)),
-                    )
-                    Text(
-                        text = "Demo Scanner • Point at barcode or tap preset",
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 11.5.sp,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 8.dp),
-                    )
+                    Text("Demo scanner · tap a preset below", color = Color.White.copy(alpha = 0.8f), fontSize = 11.5.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
                 }
-
-                Text("Quick-fill sample scans:", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = BrandColors.TextSecondary)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
                         Triple("Onions", PantryCategory.PRODUCE, "1 kg"),
                         Triple("Fresh Coriander", PantryCategory.PRODUCE, "1 bunch"),
-                        Triple("Amul Paneer", PantryCategory.DAIRY, "200g"),
+                        Triple("Paneer", PantryCategory.DAIRY, "200g"),
                         Triple("Toor Dal", PantryCategory.GRAINS_DAL, "1 kg"),
                     ).forEach { (itemName, cat, qty) ->
-                        AssistChip(
-                            onClick = {
-                                name = itemName
-                                category = cat
-                                quantity = qty
-                                scannerMode = false
-                            },
-                            label = { Text(itemName, fontSize = 12.sp) },
-                        )
+                        AssistChip(onClick = { name = itemName; category = cat; quantity = qty; scannerMode = false }, label = { Text(itemName, fontSize = 12.sp) })
                     }
                 }
             }
 
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Ingredient / Product Name") },
-                placeholder = { Text("e.g., Fresh Spinach, Onions") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
+            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Ingredient / Product Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = quantity,
-                    onValueChange = { quantity = it },
-                    label = { Text("Quantity") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
+                OutlinedTextField(value = quantity, onValueChange = { quantity = it }, label = { Text("Quantity") }, singleLine = true, modifier = Modifier.weight(1f))
                 OutlinedTextField(
                     value = expiryText,
                     onValueChange = { expiryText = it.filter { ch -> ch.isDigit() } },
@@ -502,36 +303,18 @@ fun AddItemBottomSheet(vm: DineSheetonViewModel) {
                     modifier = Modifier.weight(1f),
                 )
             }
-
-            Text("Category", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = BrandColors.TextSecondary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    PantryCategory.PRODUCE,
-                    PantryCategory.GRAINS_DAL,
-                    PantryCategory.DAIRY,
-                    PantryCategory.SPICES,
-                ).forEach { cat ->
-                    FilterChip(
-                        selected = category == cat,
-                        onClick = { category = cat },
-                        label = { Text(cat.label, fontSize = 12.sp) },
-                    )
+                listOf(PantryCategory.PRODUCE, PantryCategory.GRAINS_DAL, PantryCategory.DAIRY, PantryCategory.SPICES).forEach { cat ->
+                    FilterChip(selected = category == cat, onClick = { category = cat }, label = { Text(cat.label, fontSize = 12.sp) })
                 }
             }
-
             Button(
-                onClick = {
-                    val exp = expiryText.toIntOrNull()
-                    vm.addPantryItem(name.ifBlank { "Fresh Onions" }, category, quantity, exp)
-                    vm.closeAddItem()
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
+                onClick = { vm.addPantryItem(name.ifBlank { "Fresh Onions" }, category, quantity, expiryText.toIntOrNull()); vm.closeAddItem() },
+                modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BrandColors.GreenPrimary),
+                colors = ButtonDefaults.buttonColors(containerColor = p.accent),
             ) {
-                Text("Save to Pantry Inventory", fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                Text("Save to Pantry", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = p.onAccent)
             }
         }
     }
@@ -540,100 +323,56 @@ fun AddItemBottomSheet(vm: DineSheetonViewModel) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MealDetailBottomSheet(meal: MealItem, vm: DineSheetonViewModel) {
+    val p = GlassTheme.palette
     val missing = meal.ingredients.filter { !it.available }
 
     ModalBottomSheet(
         onDismissRequest = vm::closeMealDetail,
-        containerColor = Color.White,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = p.sheetBg,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    painter = painterResource(id = meal.imageRes),
-                    contentDescription = meal.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(76.dp)
-                        .clip(RoundedCornerShape(14.dp)),
-                )
+                Image(painter = painterResource(id = meal.imageRes), contentDescription = meal.title, contentScale = ContentScale.Crop, modifier = Modifier.size(74.dp).clip(RoundedCornerShape(14.dp)))
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("${meal.slot} • ${meal.time}", fontSize = 12.sp, color = BrandColors.TextSecondary)
-                    Text(meal.title, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = BrandColors.TextPrimary)
-                    Text("${meal.calories} kcal • ${meal.proteinG}g protein • ${meal.carbsG}g carbs", fontSize = 12.sp, color = BrandColors.GreenDark)
+                    Text("${meal.slot} · ${meal.time}", fontSize = 12.sp, color = p.textSecondary)
+                    Text(meal.title, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = p.textPrimary)
+                    Text("${meal.calories} kcal · ${meal.proteinG}g protein · ${meal.carbsG}g carbs", fontSize = 12.sp, color = p.accentDeep)
                 }
             }
-
             VerifiedGreenPill(text = meal.allergenNote)
-
-            Text("Ingredient Check vs. Pantry", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = BrandColors.TextPrimary)
+            Text("Ingredient check", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = p.textPrimary)
             meal.ingredients.forEach { ing ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = if (ing.available) Icons.Rounded.CheckCircle else Icons.Rounded.WarningAmber,
-                            contentDescription = null,
-                            tint = if (ing.available) BrandColors.GreenPrimary else BrandColors.AmberIcon,
-                            modifier = Modifier.size(17.dp),
-                        )
+                        Icon(if (ing.available) Icons.Rounded.CheckCircle else Icons.Rounded.WarningAmber, null, tint = if (ing.available) p.accent else p.warnAccent, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(ing.name, fontSize = 13.5.sp, color = BrandColors.TextPrimary)
+                        Text(ing.name, fontSize = 13.5.sp, color = p.textPrimary)
                     }
-                    Text(
-                        text = if (ing.available) "${ing.quantity} • In Pantry" else "${ing.quantity} • Missing",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = if (ing.available) BrandColors.GreenDark else BrandColors.AmberText,
-                    )
+                    Text(if (ing.available) "${ing.quantity} · OK" else "${ing.quantity} · Missing", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (ing.available) p.accentDeep else p.warnAccent)
                 }
             }
-
-            Text("Quick Prep Steps", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = BrandColors.TextPrimary)
+            Text("Quick prep", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = p.textPrimary)
             meal.quickSteps.forEachIndexed { idx, step ->
-                Text(
-                    text = "${idx + 1}. $step",
-                    fontSize = 13.sp,
-                    color = BrandColors.TextSecondary,
-                    lineHeight = 19.sp,
-                )
+                Text("${idx + 1}. $step", fontSize = 13.sp, color = p.textSecondary, lineHeight = 19.sp)
             }
-
-            if (missing.isNotEmpty()) {
-                Button(
-                    onClick = {
-                        missing.forEach {
-                            vm.addShoppingItem(it.name, it.quantity, "Required for ${meal.slot} (${meal.title})")
-                        }
+            Button(
+                onClick = {
+                    if (missing.isNotEmpty()) {
+                        missing.forEach { vm.addShoppingItem(it.name, it.quantity, "Required for ${meal.slot} (${meal.title})") }
                         vm.closeMealDetail()
                         vm.selectTab(MainTab.LIST)
-                    },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandColors.GreenPrimary),
-                ) {
-                    Text("View ${missing.size} Missing on Shopping List", fontWeight = FontWeight.Bold)
-                }
-            } else {
-                Button(
-                    onClick = vm::closeMealDetail,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandColors.GreenPrimary),
-                ) {
-                    Text("All Ingredients Ready!", fontWeight = FontWeight.Bold)
-                }
+                    } else vm.closeMealDetail()
+                },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = p.accent),
+            ) {
+                Text(if (missing.isNotEmpty()) "Open ${missing.size} Missing in List" else "All Ready", fontWeight = FontWeight.Bold, color = p.onAccent)
             }
         }
     }
@@ -642,61 +381,45 @@ fun MealDetailBottomSheet(meal: MealItem, vm: DineSheetonViewModel) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DealDetailBottomSheet(deal: VerifiedDeal, vm: DineSheetonViewModel) {
+    val p = GlassTheme.palette
     ModalBottomSheet(
         onDismissRequest = vm::closeDealDetail,
-        containerColor = Color.White,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = p.sheetBg,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    painter = painterResource(id = deal.imageRes),
-                    contentDescription = deal.productName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .border(1.dp, BrandColors.CardBorder, RoundedCornerShape(14.dp)),
-                )
+                Image(painter = painterResource(id = deal.imageRes), contentDescription = deal.productName, contentScale = ContentScale.Crop, modifier = Modifier.size(70.dp).clip(RoundedCornerShape(14.dp)).background(Color.White))
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(deal.productName, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = BrandColors.TextPrimary)
+                    Text(deal.productName, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = p.textPrimary)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("₹${deal.price}", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = BrandColors.GreenDark)
+                        Text("₹${deal.price}", fontSize = 18.sp, fontWeight = FontWeight.Black, color = p.accentDeep)
                         Spacer(Modifier.width(6.dp))
-                        Text("₹${deal.originalPrice}", fontSize = 13.5.sp, color = BrandColors.TextMuted, textDecoration = TextDecoration.LineThrough)
-                        Text(" • ${deal.savingsLabel}", fontSize = 13.sp, color = BrandColors.OrangeAccent, fontWeight = FontWeight.Bold)
+                        Text("₹${deal.originalPrice}", fontSize = 13.sp, color = p.textMuted, textDecoration = TextDecoration.LineThrough)
+                        Text(" · ${deal.savingsLabel}", fontSize = 12.5.sp, color = p.dealOrange, fontWeight = FontWeight.Bold)
                     }
-                    Text("${deal.storeName} • ${deal.distanceLabel}", fontSize = 12.sp, color = BrandColors.TextSecondary)
+                    Text("${deal.storeName} · ${deal.distanceLabel}", fontSize = 12.sp, color = p.textSecondary)
                 }
             }
-
             VerifiedGreenPill(text = deal.badgeText)
-
             DineCard(contentPadding = PaddingValues(13.dp)) {
-                Text("Batch & Product Safety Details", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = BrandColors.TextPrimary)
+                Text("Batch & safety", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = p.textPrimary)
                 Spacer(Modifier.height(8.dp))
-                SafetyInfoRow("Batch Number", deal.batchNumber)
-                SafetyInfoRow("Mfg / Harvest", deal.mfgDate)
-                SafetyInfoRow("Best Before / Expiry", deal.expiryDate)
-                SafetyInfoRow("FSSAI Verification", deal.fssaiLicense)
+                SafetyInfoRow("Batch", deal.batchNumber)
+                SafetyInfoRow("Harvest / Mfg", deal.mfgDate)
+                SafetyInfoRow("Best Before", deal.expiryDate)
+                SafetyInfoRow("FSSAI", deal.fssaiLicense)
                 Spacer(Modifier.height(6.dp))
                 AmberAlertBanner(text = deal.storageNote)
             }
-
             Button(
                 onClick = { vm.claimDeal(deal) },
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BrandColors.GreenPrimary),
+                colors = ButtonDefaults.buttonColors(containerColor = p.accent),
             ) {
-                Text("Claim Deal (₹${deal.price}) & Add to Pantry", fontWeight = FontWeight.Bold)
+                Text("Claim Deal (₹${deal.price})", fontWeight = FontWeight.Bold, color = p.onAccent)
             }
         }
     }
@@ -704,31 +427,28 @@ fun DealDetailBottomSheet(deal: VerifiedDeal, vm: DineSheetonViewModel) {
 
 @Composable
 private fun SafetyInfoRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 3.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(label, fontSize = 12.5.sp, color = BrandColors.TextSecondary)
-        Text(value, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = BrandColors.TextPrimary)
+    val p = GlassTheme.palette
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, fontSize = 12.5.sp, color = p.textSecondary)
+        Text(value, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = p.textPrimary)
     }
 }
 
 @Composable
 fun EditBudgetDialog(vm: DineSheetonViewModel) {
+    val p = GlassTheme.palette
     var input by remember { mutableStateOf(vm.monthlyBudget.toString()) }
     AlertDialog(
         onDismissRequest = vm::closeBudgetDialog,
-        containerColor = Color.White,
-        title = { Text("Set Monthly Grocery Budget", fontWeight = FontWeight.Bold) },
+        containerColor = p.sheetBg,
+        title = { Text("Monthly budget", fontWeight = FontWeight.Bold, color = p.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Currently spent: ₹${formatInr(vm.monthlySpent)}", fontSize = 13.sp, color = BrandColors.TextSecondary)
+                Text("Spent so far: ₹${formatInr(vm.monthlySpent)}", fontSize = 13.sp, color = p.textSecondary)
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it.filter { ch -> ch.isDigit() } },
-                    label = { Text("Budget limit (₹)") },
+                    label = { Text("Limit (₹)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                 )
@@ -736,65 +456,45 @@ fun EditBudgetDialog(vm: DineSheetonViewModel) {
         },
         confirmButton = {
             TextButton(onClick = { vm.updateBudget(input.toIntOrNull() ?: vm.monthlyBudget) }) {
-                Text("Save", color = BrandColors.GreenPrimary, fontWeight = FontWeight.Bold)
+                Text("Save", color = p.accent, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = vm::closeBudgetDialog) {
-                Text("Cancel", color = BrandColors.TextSecondary)
-            }
+            TextButton(onClick = vm::closeBudgetDialog) { Text("Cancel", color = p.textSecondary) }
         },
     )
 }
 
 @Composable
 fun ShareListDialog(vm: DineSheetonViewModel) {
+    val p = GlassTheme.palette
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val shareText = vm.buildShareText()
 
     AlertDialog(
         onDismissRequest = vm::closeShareDialog,
-        containerColor = Color.White,
-        title = { Text("Share Smart Shopping List", fontWeight = FontWeight.Bold) },
+        containerColor = p.sheetBg,
+        title = { Text("Share Bazaar List", fontWeight = FontWeight.Bold, color = p.textPrimary) },
         text = {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = BrandColors.BackgroundLight,
-                border = BorderStroke(1.dp, BrandColors.CardBorder),
-            ) {
-                Text(
-                    text = shareText,
-                    fontSize = 12.5.sp,
-                    color = BrandColors.TextPrimary,
-                    lineHeight = 18.sp,
-                    modifier = Modifier.padding(12.dp),
-                )
+            Surface(shape = RoundedCornerShape(12.dp), color = p.trackBg, border = BorderStroke(0.8.dp, p.divider)) {
+                Text(shareText, fontSize = 12.2.sp, color = p.textPrimary, lineHeight = 18.sp, modifier = Modifier.padding(12.dp))
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, shareText)
-                    }
-                    context.startActivity(Intent.createChooser(intent, "Share Shopping List"))
+                    val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, shareText) }
+                    context.startActivity(Intent.createChooser(intent, "Share Bazaar List"))
                     vm.closeShareDialog()
                 },
             ) {
-                Text("Share via App", color = BrandColors.GreenPrimary, fontWeight = FontWeight.Bold)
+                Text("Share", color = p.accent, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(
-                onClick = {
-                    clipboard.setText(AnnotatedString(shareText))
-                    vm.showMessage("Shopping list copied to clipboard!")
-                    vm.closeShareDialog()
-                },
-            ) {
-                Text("Copy", color = BrandColors.TextSecondary)
+            TextButton(onClick = { clipboard.setText(AnnotatedString(shareText)); vm.showMessage("Copied to clipboard!"); vm.closeShareDialog() }) {
+                Text("Copy", color = p.textSecondary)
             }
         },
     )
@@ -803,40 +503,24 @@ fun ShareListDialog(vm: DineSheetonViewModel) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginBottomSheet(vm: DineSheetonViewModel) {
+    val p = GlassTheme.palette
     var phone by remember { mutableStateOf("+91 98765 43210") }
-
     ModalBottomSheet(
         onDismissRequest = vm::closeLoginSheet,
-        containerColor = Color.White,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = p.sheetBg,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text("Welcome Back", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = BrandColors.TextPrimary)
-            Text("Sign in to sync your Sharma Household meals & pantry list.", fontSize = 13.sp, color = BrandColors.TextSecondary)
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { phone = it },
-                label = { Text("Mobile Number or Email") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Sign in", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = p.textPrimary)
+            Text("Continue to your household kitchen workspace.", fontSize = 13.sp, color = p.textSecondary)
+            OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Phone or Email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Button(
-                onClick = {
-                    vm.closeLoginSheet()
-                    vm.completeOnboarding()
-                    vm.showMessage("Signed in as Priya Sharma (Household Admin)")
-                },
+                onClick = { vm.closeLoginSheet(); vm.completeOnboarding(); vm.showMessage("Signed in · Dinecision ready") },
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BrandColors.GreenPrimary),
+                colors = ButtonDefaults.buttonColors(containerColor = p.accent),
             ) {
-                Text("Continue to Dinecision", fontWeight = FontWeight.Bold)
+                Text("Continue to Dinecision", fontWeight = FontWeight.Bold, color = p.onAccent)
             }
         }
     }
