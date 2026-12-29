@@ -1,0 +1,1 @@
+# DineSheeton proguard rules
