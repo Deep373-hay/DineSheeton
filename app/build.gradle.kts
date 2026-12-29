@@ -4,8 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val releaseVersionCode = (project.findProperty("appVersionCode") as? String)?.toIntOrNull() ?: 2
-val releaseVersionName = (project.findProperty("appVersionName") as? String) ?: "1.1.0"
+val releaseVersionCode = (project.findProperty("appVersionCode") as? String)?.toIntOrNull() ?: 3
+val releaseVersionName = (project.findProperty("appVersionName") as? String) ?: "1.2.0"
 
 android {
     namespace = "com.dinesheeton.app"
@@ -33,6 +33,7 @@ android {
             keyPassword = System.getenv("DINECISION_KEY_PASSWORD") ?: "dinecision2026"
             enableV1Signing = true
             enableV2Signing = true
+            enableV3Signing = true
         }
     }
 

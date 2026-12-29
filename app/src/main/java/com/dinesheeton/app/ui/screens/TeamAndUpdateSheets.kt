@@ -253,8 +253,8 @@ fun TeamCreditsBottomSheet(vm: DineSheetonViewModel) {
                         }
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("In-App Updates", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = BrandColors.TextPrimary)
-                            Text("Updates keep your app & saved names intact", fontSize = 11.sp, color = BrandColors.TextSecondary)
+                            Text("App Updates", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = BrandColors.TextPrimary)
+                            Text("Safe GitHub release check • Updates without uninstalling", fontSize = 11.sp, color = BrandColors.TextSecondary)
                         }
                     }
                 }
@@ -266,22 +266,10 @@ fun TeamCreditsBottomSheet(vm: DineSheetonViewModel) {
                     fontWeight = if (vm.availableUpdate != null) FontWeight.SemiBold else FontWeight.Normal,
                 )
 
-                if (vm.isDownloadingUpdate) {
-                    Spacer(Modifier.height(10.dp))
-                    DineProgressBar(progress = vm.downloadProgress, height = 8.dp)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Downloading update… ${(vm.downloadProgress * 100).toInt()}%",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = BrandColors.GreenDeep,
-                    )
-                }
-
                 Spacer(Modifier.height(10.dp))
-                if (vm.availableUpdate != null && !vm.isDownloadingUpdate) {
+                if (vm.availableUpdate != null) {
                     GlossyGreenButton(
-                        text = "Update to ${vm.availableUpdate!!.tagName} Now",
+                        text = "Download ${vm.availableUpdate!!.tagName} (Keep Data)",
                         leadingIcon = Icons.Rounded.Download,
                         onClick = { vm.startInAppUpdate(context) },
                         height = 46.dp,
@@ -289,7 +277,7 @@ fun TeamCreditsBottomSheet(vm: DineSheetonViewModel) {
                 } else {
                     OutlinedButton(
                         onClick = { vm.checkForUpdates(silent = false) },
-                        enabled = !vm.isCheckingUpdate && !vm.isDownloadingUpdate,
+                        enabled = !vm.isCheckingUpdate,
                         modifier = Modifier.fillMaxWidth().height(44.dp),
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.2.dp, BrandColors.GreenPrimary.copy(alpha = 0.7f)),
@@ -374,7 +362,7 @@ fun InAppUpdateDialog(vm: DineSheetonViewModel) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "A newer version of Dinecision is ready ($sizeMb). Update right inside the app without uninstalling — your custom name and data stay safe!",
+                    text = "A newer version of Dinecision is ready ($sizeMb). Tap below to download it from GitHub Releases and install right over the existing app — your custom name and saved data stay safe!",
                     fontSize = 13.sp,
                     color = BrandColors.TextSecondary,
                 )
@@ -392,34 +380,21 @@ fun InAppUpdateDialog(vm: DineSheetonViewModel) {
                         )
                     }
                 }
-                if (vm.isDownloadingUpdate) {
-                    DineProgressBar(progress = vm.downloadProgress, height = 8.dp)
-                    Text(
-                        text = "Downloading… ${(vm.downloadProgress * 100).toInt()}%",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = BrandColors.GreenPrimary,
-                    )
-                }
             }
         },
         confirmButton = {
             TextButton(
-                enabled = !vm.isDownloadingUpdate,
                 onClick = { vm.startInAppUpdate(context) },
             ) {
                 Text(
-                    text = if (vm.isDownloadingUpdate) "Downloading…" else "Update Now",
+                    text = "Download Update",
                     color = BrandColors.GreenPrimary,
                     fontWeight = FontWeight.ExtraBold,
                 )
             }
         },
         dismissButton = {
-            TextButton(
-                enabled = !vm.isDownloadingUpdate,
-                onClick = vm::dismissUpdateDialog,
-            ) {
+            TextButton(onClick = vm::dismissUpdateDialog) {
                 Text("Later", color = BrandColors.TextSecondary)
             }
         },

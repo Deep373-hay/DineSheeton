@@ -3,15 +3,10 @@ package com.dinesheeton.app.data
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.provider.Settings
-import androidx.core.content.FileProvider
 import com.dinesheeton.app.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.io.File
-import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -21,6 +16,7 @@ data class ReleaseUpdateInfo(
     val title: String,
     val notes: String,
     val downloadUrl: String,
+    val releasePageUrl: String,
     val assetName: String,
     val sizeBytes: Long,
 )
@@ -31,6 +27,11 @@ sealed class UpdateCheckResult {
     data class Error(val message: String) : UpdateCheckResult()
 }
 
+/**
+ * Checks GitHub Releases for newer Dinecision versions and opens the verified
+ * release download page in Android's browser so the app does NOT require the
+ * restricted REQUEST_INSTALL_PACKAGES permission.
+ */
 object AppUpdater {
     private const val API_LATEST = "https://api.github.com/repos/${BuildConfig.GITHUB_REPO}/releases/latest"
 
@@ -56,6 +57,10 @@ object AppUpdater {
                 val remoteVer = tag.removePrefix("v").removePrefix("V").trim()
                 val title = json.optString("name", "Dinecision $tag")
                 val notes = json.optString("body", "Bug fixes and improvements.")
+                val htmlUrl = json.optString(
+                    "html_url",
+                    "https://github.com/${BuildConfig.GITHUB_REPO}/releases/latest",
+                )
 
                 val assets = json.optJSONArray("assets")
                 var apkUrl = ""
@@ -74,10 +79,6 @@ object AppUpdater {
                     }
                 }
 
-                if (apkUrl.isEmpty()) {
-                    return@withContext UpdateCheckResult.Error("No APK asset attached to release $tag yet.")
-                }
-
                 if (isNewerVersion(remoteVer, currentVersion)) {
                     UpdateCheckResult.Available(
                         ReleaseUpdateInfo(
@@ -85,8 +86,9 @@ object AppUpdater {
                             versionName = remoteVer,
                             title = title,
                             notes = notes,
-                            downloadUrl = apkUrl,
-                            assetName = apkName,
+                            downloadUrl = apkUrl.ifEmpty { htmlUrl },
+                            releasePageUrl = htmlUrl,
+                            assetName = apkName.ifEmpty { "Dinecision-$tag.apk" },
                             sizeBytes = apkSize,
                         ),
                     )
@@ -98,71 +100,9 @@ object AppUpdater {
             }
         }
 
-    suspend fun downloadApk(
-        context: Context,
-        info: ReleaseUpdateInfo,
-        onProgress: (Float) -> Unit,
-    ): File = withContext(Dispatchers.IO) {
-        val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
-        // Clean previous cached apks
-        updatesDir.listFiles()?.forEach { it.delete() }
-        val outFile = File(updatesDir, "Dinecision-update.apk")
-
-        val conn = (URL(info.downloadUrl).openConnection() as HttpURLConnection).apply {
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Dinecision-Android/${BuildConfig.VERSION_NAME}")
-            connectTimeout = 15000
-            readTimeout = 30000
-        }
-
-        val total = if (conn.contentLengthLong > 0) conn.contentLengthLong else info.sizeBytes
-        conn.inputStream.use { input ->
-            FileOutputStream(outFile).use { output ->
-                val buffer = ByteArray(16 * 1024)
-                var downloaded = 0L
-                var read: Int
-                while (input.read(buffer).also { read = it } != -1) {
-                    output.write(buffer, 0, read)
-                    downloaded += read
-                    if (total > 0) {
-                        onProgress((downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f))
-                    }
-                }
-                output.flush()
-            }
-        }
-        conn.disconnect()
-        onProgress(1f)
-        outFile
-    }
-
-    fun canRequestPackageInstalls(context: Context): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.packageManager.canRequestPackageInstalls()
-        } else {
-            true
-        }
-    }
-
-    fun openInstallUnknownAppsSettings(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${context.packageName}"),
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(intent)
-        }
-    }
-
-    fun installApkInPlace(context: Context, apkFile: File) {
-        val uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            apkFile,
-        )
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    fun openReleaseDownload(context: Context, info: ReleaseUpdateInfo) {
+        val target = info.downloadUrl.ifEmpty { info.releasePageUrl }
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(target)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)

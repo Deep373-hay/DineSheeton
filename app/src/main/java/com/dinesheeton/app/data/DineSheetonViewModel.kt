@@ -79,7 +79,7 @@ class DineSheetonViewModel(application: Application) : AndroidViewModel(applicat
 
     // Custom "Developed by" & 6-Member Group Presentation State (Persisted!)
     var customDeveloperName by mutableStateOf(
-        prefs.getString(KEY_DEV_NAME, "Team Dinecision") ?: "Team Dinecision",
+        prefs.getString(KEY_DEV_NAME, "Deep") ?: "Deep",
     )
         private set
 
@@ -92,9 +92,9 @@ class DineSheetonViewModel(application: Application) : AndroidViewModel(applicat
 
     val developerCreditLabel: String
         get() = if (showTeamBadgeMode) {
-            "Developed by Team Dinecision (6 Members)"
+            "Developed by Deep & Team (6 Members)"
         } else {
-            "Developed by ${customDeveloperName.ifBlank { "Team Dinecision" }}"
+            "Developed by ${customDeveloperName.ifBlank { "Deep" }}"
         }
 
     // In-App GitHub Updater State
@@ -516,7 +516,7 @@ class DineSheetonViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     private fun defaultTeam(): List<TeamMemberCredit> = listOf(
-        TeamMemberCredit(1, "Member 1 (Lead)", "Project Lead & Concept", 0xFF16A34A),
+        TeamMemberCredit(1, "Deep", "Lead Developer & Concept", 0xFF16A34A),
         TeamMemberCredit(2, "Member 2", "Android & Jetpack Compose", 0xFF0EA5E9),
         TeamMemberCredit(3, "Member 3", "UI/UX & Glassy Design", 0xFF8B5CF6),
         TeamMemberCredit(4, "Member 4", "Meal Planning & Data", 0xFFF59E0B),
@@ -571,7 +571,7 @@ class DineSheetonViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun updateCustomDeveloperName(name: String, setTeamMode: Boolean = false) {
-        val clean = name.trim().ifEmpty { "Team Dinecision" }
+        val clean = name.trim().ifEmpty { "Deep" }
         customDeveloperName = clean
         showTeamBadgeMode = setTeamMode
         prefs.edit()
@@ -603,10 +603,10 @@ class DineSheetonViewModel(application: Application) : AndroidViewModel(applicat
         teamMembers.clear()
         teamMembers.addAll(defaultTeam())
         persistTeamCredits()
-        updateCustomDeveloperName("Team Dinecision", setTeamMode = false)
+        updateCustomDeveloperName("Deep", setTeamMode = false)
     }
 
-    // In-App Update Actions
+    // Safe In-App Update Checker (opens official GitHub Release download without REQUEST_INSTALL_PACKAGES)
     fun checkForUpdates(silent: Boolean = false) {
         if (isCheckingUpdate) return
         viewModelScope.launch {
@@ -640,32 +640,12 @@ class DineSheetonViewModel(application: Application) : AndroidViewModel(applicat
 
     fun startInAppUpdate(context: Context) {
         val info = availableUpdate ?: return
-        if (isDownloadingUpdate) return
-
-        if (!AppUpdater.canRequestPackageInstalls(context)) {
-            snackbarMessage = "Allow \"Install unknown apps\" for Dinecision, then tap Update Now again."
-            AppUpdater.openInstallUnknownAppsSettings(context)
-            return
-        }
-
-        viewModelScope.launch {
-            try {
-                isDownloadingUpdate = true
-                downloadProgress = 0f
-                updateStatusText = "Downloading ${info.tagName}..."
-                val apkFile = AppUpdater.downloadApk(context, info) { p ->
-                    downloadProgress = p
-                }
-                isDownloadingUpdate = false
-                updateStatusText = "Launching installer for ${info.tagName}..."
-                AppUpdater.installApkInPlace(context, apkFile)
-            } catch (e: Exception) {
-                isDownloadingUpdate = false
-                downloadProgress = 0f
-                val msg = "Download failed: ${e.localizedMessage ?: "Network error"}"
-                updateStatusText = msg
-                snackbarMessage = msg
-            }
+        try {
+            AppUpdater.openReleaseDownload(context, info)
+            showUpdateDialog = false
+            snackbarMessage = "Downloading ${info.assetName} — tap it to update without uninstalling!"
+        } catch (e: Exception) {
+            snackbarMessage = "Could not open update link: ${e.localizedMessage ?: "No browser found"}"
         }
     }
 

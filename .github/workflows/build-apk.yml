@@ -36,10 +36,10 @@ jobs:
             TAG="${GITHUB_REF_NAME}"
             NAME="${TAG#v}"
           else
-            TAG="v1.1.0"
-            NAME="1.1.0"
+            TAG="v1.2.0"
+            NAME="1.2.0"
           fi
-          CODE=$(( 2 + ${GITHUB_RUN_NUMBER} ))
+          CODE=$(( 3 + ${GITHUB_RUN_NUMBER} ))
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
@@ -66,6 +66,6 @@ jobs:
           TAG="${{ steps.ver.outputs.tag }}"
           APK="Dinecision-${TAG}.apk"
           gh release view "$TAG" >/dev/null 2>&1 || \
-            gh release create "$TAG" --title "Dinecision ${TAG} — Glassy Presentation APK" \
-              --notes "Built with Kotlin 2.0 + Jetpack Compose + Material 3 (package: \`com.deep.dinecision\`). Includes persistent signing for seamless **in-place updates**, **In-App GitHub Updater**, **Glassy UI**, and customizable **Developed by (6-Member Team)** credits."
+            gh release create "$TAG" --title "Dinecision ${TAG} — Developed by Deep (Clean Permissions)" \
+              --notes "Built with Kotlin 2.0 + Jetpack Compose + Material 3 (package: \`com.deep.dinecision\`). Default credit set to **Developed by Deep** (editable for all 6 team members), removed \`REQUEST_INSTALL_PACKAGES\` & \`FileProvider\` for minimum-permission Play Protect compliance, enabled **v2/v3 APK signing**, and preserved seamless **in-place updates** via GitHub Releases."
           gh release upload "$TAG" "$APK" --clobber
