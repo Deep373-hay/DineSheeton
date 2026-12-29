@@ -4,19 +4,35 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val releaseVersionCode = (project.findProperty("appVersionCode") as? String)?.toIntOrNull() ?: 2
+val releaseVersionName = (project.findProperty("appVersionName") as? String) ?: "1.1.0"
+
 android {
     namespace = "com.dinesheeton.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.dinesheeton.app"
+        applicationId = "com.deep.dinecision"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = releaseVersionCode
+        versionName = releaseVersionName
+
+        buildConfigField("String", "GITHUB_REPO", "\"Deep373-hay/DineSheeton\"")
 
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    signingConfigs {
+        create("releaseStable") {
+            storeFile = file("dinecision-release.jks")
+            storePassword = System.getenv("DINECISION_STORE_PASSWORD") ?: "dinecision2026"
+            keyAlias = System.getenv("DINECISION_KEY_ALIAS") ?: "dinecision"
+            keyPassword = System.getenv("DINECISION_KEY_PASSWORD") ?: "dinecision2026"
+            enableV1Signing = true
+            enableV2Signing = true
         }
     }
 
@@ -27,11 +43,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Sign with debug key so presentation APK installs cleanly without extra keystore setup
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("releaseStable")
         }
         debug {
             isDebuggable = true
+            signingConfig = signingConfigs.getByName("releaseStable")
         }
     }
 
@@ -46,6 +62,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

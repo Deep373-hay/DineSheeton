@@ -1,44 +1,27 @@
-# DineSheeton 🍽️🛒
+# Dinecision 🍽️✨
 
 **Smart Food & Grocery Management App for Indian Households**  
-Built with **Kotlin + Jetpack Compose + Material 3** for Android presentation & demo.
+Built with **Kotlin 2.0 + Jetpack Compose + Material 3** featuring a **Glassy Premium UI**, **customizable 6-Member Team Credits**, **consistent signing for in-place updates**, and a built-in **GitHub Releases In-App Auto-Updater**.
+
+- **App Name:** `Dinecision`
+- **Package ID:** `com.deep.dinecision`
+- **Current Version:** `v1.1.0`
 
 ---
 
-## 📱 Features Implemented
+## ✨ What's New in v1.1.0
 
-1. **Onboarding & Welcome Carousel** — Illustrated introduction to meal planning, pantry tracking, family allergy safety, and budget deals, plus quick login preview.
-2. **Home Dashboard** — Monthly grocery budget progress (`₹4,200 / ₹6,000`), pantry expiry summary, today’s dinner plan with missing-ingredient alerts, 2×2 quick actions (`Scan / Add Item`, `Smart List`, `Nearby Stores`, `Weekly Menu`), and nearby budget deal highlights.
-3. **Personalized Meal Planner** — Weekly day switcher (`Today (Tue)` → `Sun`), dietary filter chips (`Low-Oil`, `Nut-Free`, `Veg & Non-Veg Mixed`, `4 Servings`), Indian meal cards with custom photos, dynamic missing-ingredient alerts, ingredient-vs-pantry detail sheet, allergen safety notes, and daily nutrition ring summary (Calories, Protein, Carbs).
-4. **Pantry Inventory Management** — Live ingredient search, category chips with live counts (`All`, `Produce`, `Grains & Dal`, `Dairy`, `Spices`), 48-hour expiry warning filter, stock level bars, mark-finished auto-restock flow, and floating `+ Add Item` button with quick barcode scanner simulation.
-5. **Smart Shopping List** — Auto-generated missing ingredients & low-stock restock alerts with toggleable checkboxes, inline quick-add, move-checked-to-pantry action (auto-updates monthly budget), Smart Store Recommendation card (`Gupta Kirana Store • 320m`), and Share Shopping List (clipboard & Android share sheet).
-6. **Budget & Verified Deals** — Editable monthly grocery budget, verified discounted product cards with strikethrough MRP, savings tags, batch number, manufacturing/expiry date, FSSAI license info, storage notes, one-tap deal claiming, and interactive neighborhood store map preview.
-7. **Multiple Household User Profiles** — Manage individual family members (`Priya`, `Rahul`, `Aarav`, `Kamla Devi`) with dietary preferences & allergies, plus add new household members dynamically.
-8. **Nearby Grocery Stores** — Stylized neighborhood map with pins and partner store cards showing distance, rating, shopping-list match count, estimated total, active deals, and open hours.
+1. **Official `Dinecision` Name, Custom Logo & Package ID (`com.deep.dinecision`)**
+2. **Glassy & Premium UI** — Ambient emerald/mint mesh glow backdrop, translucent frosted glass cards with specular gradient borders, floating glass dock navigation bar, and glossy gradient CTAs.
+3. **Custom "Developed by" & 6-Member Group Credits (Persisted!)** — Tap the top-right **Team** icon or the **`Developed by …`** pill on Onboarding/Home to customize your presenter name or edit all 6 group member slots (saved automatically via `SharedPreferences`).
+4. **Update Without Uninstalling** — Persistent release keystore (`app/dinecision-release.jks`) + auto-incrementing `versionCode` in GitHub Actions guarantees seamless in-place APK upgrades keeping all saved data intact.
+5. **In-App Auto-Updater** — Automatically checks GitHub Releases (`Check for Updates` button inside Team sheet), downloads the latest APK with live progress, and launches Android's installer via `FileProvider`.
 
----
-
-## 🛠️ Tech Stack
-
-- **Language:** Kotlin 2.0.0
-- **UI Toolkit:** Jetpack Compose (BOM `2024.06.00`) + Material 3
-- **Architecture:** Single-activity Compose app with reactive `ViewModel` state (`DineSheetonViewModel`)
-- **Build System:** Gradle 8.8 + Android Gradle Plugin 8.5.2
-- **Android Target:** `minSdk 24` • `targetSdk 35` • `compileSdk 35`
-- **CI/CD:** GitHub Actions (`.github/workflows/build-apk.yml`) automatically builds both Debug & Release APKs on push.
+> **Note:** `app/dinecision-release.jks` is a shared **presentation-only** signing keystore so every teammate and GitHub Actions run produces compatible APKs that upgrade smoothly without uninstalling. Replace it with a private GitHub Secret keystore before any Play Store / production release.
 
 ---
 
-## 📦 Download Presentation APK
+## 📦 Download & Future Updates
 
-1. Open the **Releases** tab on this GitHub repository to download `DineSheeton-v1.0.0.apk`, **or**
-2. Open the **Actions** tab → latest **Build DineSheeton APK** run → download **DineSheeton-Android-APK**.
-
-### Local Build
-
-```bash
-gradle assembleRelease
-# Output: app/build/outputs/apk/release/app-release.apk
-```
-
-*(Developed as a presentation prototype with realistic offline sample data — no backend or API keys required!)*
+- Download **`Dinecision-v1.1.0.apk`** from the [Releases](https://github.com/Deep373-hay/DineSheeton/releases) page (or Actions → `Dinecision-Android-APK`).
+- For future updates, simply push a new git tag (e.g., `git tag v1.2.0 && git push origin v1.2.0`). GitHub Actions builds the signed APK and users can update **directly inside the app** without uninstalling!

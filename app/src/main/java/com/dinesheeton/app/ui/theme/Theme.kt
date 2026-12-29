@@ -10,19 +10,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object BrandColors {
+    val GreenBright = Color(0xFF22C55E)
     val GreenPrimary = Color(0xFF16A34A)
     val GreenDark = Color(0xFF15803D)
+    val GreenDeep = Color(0xFF166534)
     val GreenSoftBg = Color(0xFFECFDF3)
-    val GreenPillBg = Color(0xFFDCFCE7)
+    val GreenPillBg = Color(0xFFD9FBE6)
     val GreenBorder = Color(0xFFBBF7D0)
 
-    val AmberBg = Color(0xFFFFFBEB)
-    val AmberBorder = Color(0xFFFDE68A)
+    val TealOrb = Color(0xFF99F6E4)
+    val MintOrb = Color(0xFFBBF7D0)
+    val AmberOrb = Color(0xFFFEF08A)
+
+    val AmberBg = Color(0xCCFFFBEB)
+    val AmberBorder = Color(0xFFFCD34D)
     val AmberText = Color(0xFF92400E)
     val AmberIcon = Color(0xFFF59E0B)
 
-    val PeachBg = Color(0xFFFFF7ED)
-    val PeachBorder = Color(0xFFFED7AA)
+    val PeachBg = Color(0xCCFFF7ED)
+    val PeachBorder = Color(0xFFFDBA74)
     val PeachText = Color(0xFF9A3412)
 
     val OrangeAccent = Color(0xFFEA580C)
@@ -30,16 +36,20 @@ object BrandColors {
     val RingCarbs = Color(0xFFF59E0B)
 
     val SurfaceWhite = Color(0xFFFFFFFF)
-    val BackgroundLight = Color(0xFFF8FAFC)
-    val CardBorder = Color(0xFFE5E7EB)
-    val DividerLight = Color(0xFFF1F5F9)
-    val ChipInactiveBg = Color(0xFFFFFFFF)
+    val GlassWhite = Color(0xCCFFFFFF)
+    val GlassWhiteStrong = Color(0xE8FFFFFF)
+    val GlassStrokeTop = Color(0xF5FFFFFF)
+    val GlassStrokeBottom = Color(0x88BBF7D0)
+    val BackgroundLight = Color(0xFFF1F9F4)
+    val CardBorder = Color(0xFFDCEBE2)
+    val DividerLight = Color(0xFFE7F0EA)
+    val ChipInactiveBg = Color(0xB8FFFFFF)
 
-    val TextPrimary = Color(0xFF111827)
-    val TextSecondary = Color(0xFF6B7280)
-    val TextMuted = Color(0xFF9CA3AF)
-    val TrackGray = Color(0xFFE5E7EB)
-    val AvatarBg = Color(0xFFF1F5F9)
+    val TextPrimary = Color(0xFF0F172A)
+    val TextSecondary = Color(0xFF526273)
+    val TextMuted = Color(0xFF8C9AA8)
+    val TrackGray = Color(0xFFE2ECE6)
+    val AvatarBg = Color(0xE0EEF6F1)
 }
 
 private val LightColorScheme = lightColorScheme(

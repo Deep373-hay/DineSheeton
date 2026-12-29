@@ -18,6 +18,21 @@ enum class PantryCategory(val label: String) {
     SPICES("Spices"),
 }
 
+data class TeamMemberCredit(
+    val slot: Int,
+    val name: String,
+    val role: String,
+    val colorHex: Long,
+) {
+    val initials: String
+        get() = name.trim()
+            .split(Regex("\\s+"))
+            .take(2)
+            .mapNotNull { it.firstOrNull()?.uppercase() }
+            .joinToString("")
+            .ifEmpty { "M$slot" }
+}
+
 data class HouseholdMember(
     val id: String,
     val name: String,
@@ -58,7 +73,7 @@ data class PantryItem(
     val category: PantryCategory,
     val quantityLabel: String,
     val stockProgress: Float,
-    val expiryDays: Int?, // null = long shelf life / sufficient stock
+    val expiryDays: Int?,
     @DrawableRes val imageRes: Int,
     val isLowStock: Boolean = false,
 )
@@ -105,7 +120,7 @@ data class GroceryStore(
     val address: String,
     val openHours: String,
     val isVerifiedPartner: Boolean,
-    val mapX: Float, // 0..1 relative map pin position
+    val mapX: Float,
     val mapY: Float,
 )
 

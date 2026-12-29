@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -35,21 +36,18 @@ fun MealPlannerScreen(vm: DineSheetonViewModel) {
     val totalProtein = dayMeals.sumOf { it.proteinG }
     val totalCarbs = dayMeals.sumOf { it.carbsG }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BrandColors.BackgroundLight),
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
         DineHeader(
             title = "Meal Planner",
+            hasUpdateBadge = vm.availableUpdate != null,
+            onTeamClick = vm::openTeamCredits,
             onProfileClick = vm::openProfiles,
         )
 
-        // Day Selector Pill Row
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(BrandColors.SurfaceWhite)
+                .background(Color.White.copy(alpha = 0.56f))
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -59,24 +57,26 @@ fun MealPlannerScreen(vm: DineSheetonViewModel) {
                 val selected = vm.selectedDayIndex == day.index
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) BrandColors.GreenPrimary else Color.Transparent)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (selected) {
+                                Brush.horizontalGradient(listOf(BrandColors.GreenBright, BrandColors.GreenPrimary))
+                            } else {
+                                Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                            },
+                        )
                         .clickable { vm.selectDay(day.index) }
                         .padding(horizontal = if (selected) 14.dp else 10.dp, vertical = 7.dp),
                 ) {
                     Text(
                         text = day.shortLabel,
-                        fontSize = 13.5.sp,
+                        fontSize = 13.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         color = if (selected) Color.White else BrandColors.TextPrimary,
                     )
                 }
                 if (idx < vm.days.lastIndex) {
-                    Text(
-                        text = "•",
-                        fontSize = 12.sp,
-                        color = BrandColors.TextMuted,
-                    )
+                    Text(text = "•", fontSize = 12.sp, color = BrandColors.TextMuted)
                 }
             }
         }
@@ -85,10 +85,10 @@ fun MealPlannerScreen(vm: DineSheetonViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(bottom = 86.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Dietary Filter Chips
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -100,10 +100,10 @@ fun MealPlannerScreen(vm: DineSheetonViewModel) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(20.dp))
-                            .background(if (active) BrandColors.GreenSoftBg else BrandColors.SurfaceWhite)
+                            .background(if (active) BrandColors.GreenPillBg.copy(alpha = 0.92f) else BrandColors.ChipInactiveBg)
                             .border(
                                 1.dp,
-                                if (active) BrandColors.GreenPrimary else BrandColors.CardBorder,
+                                if (active) BrandColors.GreenPrimary else Color.White,
                                 RoundedCornerShape(20.dp),
                             )
                             .clickable { vm.toggleFilter(chip) }
@@ -113,7 +113,7 @@ fun MealPlannerScreen(vm: DineSheetonViewModel) {
                             text = chip,
                             fontSize = 12.sp,
                             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (active) BrandColors.GreenDark else BrandColors.TextPrimary,
+                            color = if (active) BrandColors.GreenDeep else BrandColors.TextPrimary,
                         )
                     }
                 }
@@ -142,8 +142,9 @@ fun MealPlannerScreen(vm: DineSheetonViewModel) {
                             contentDescription = meal.title,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(72.dp)
-                                .clip(RoundedCornerShape(12.dp)),
+                                .size(74.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .border(1.dp, Color.White, RoundedCornerShape(14.dp)),
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
@@ -169,12 +170,9 @@ fun MealPlannerScreen(vm: DineSheetonViewModel) {
                             )
                         }
                     }
-
                     if (missing.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(10.dp))
-                        val names = missing.joinToString(", ") {
-                            it.name.replace("Fresh ", "")
-                        }
+                        val names = missing.joinToString(", ") { it.name.replace("Fresh ", "") }
                         AmberAlertBanner(
                             text = "${missing.size} Missing Ingredients: $names — Added to Shopping List",
                             onClick = { vm.selectTab(MainTab.LIST) },
@@ -183,7 +181,6 @@ fun MealPlannerScreen(vm: DineSheetonViewModel) {
                 }
             }
 
-            // Daily Nutrition Summary Card with ring indicators
             DineCard(contentPadding = PaddingValues(14.dp)) {
                 Text(
                     text = "Daily Nutrition Summary",
@@ -199,30 +196,13 @@ fun MealPlannerScreen(vm: DineSheetonViewModel) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    NutritionRingStat(
-                        label = "Calories",
-                        value = "${formatInr(totalCalories)} kcal",
-                        progress = (totalCalories / 2100f).coerceIn(0f, 1f),
-                        color = BrandColors.GreenPrimary,
-                    )
+                    NutritionRingStat("Calories", "${formatInr(totalCalories)} kcal", (totalCalories / 2100f).coerceIn(0f, 1f), BrandColors.GreenPrimary)
                     Text("|", color = BrandColors.CardBorder, fontSize = 12.sp)
-                    NutritionRingStat(
-                        label = "Protein",
-                        value = "${totalProtein}g",
-                        progress = (totalProtein / 80f).coerceIn(0f, 1f),
-                        color = BrandColors.RingProtein,
-                    )
+                    NutritionRingStat("Protein", "${totalProtein}g", (totalProtein / 80f).coerceIn(0f, 1f), BrandColors.RingProtein)
                     Text("|", color = BrandColors.CardBorder, fontSize = 12.sp)
-                    NutritionRingStat(
-                        label = "Carbs",
-                        value = "${totalCarbs}g",
-                        progress = (totalCarbs / 260f).coerceIn(0f, 1f),
-                        color = BrandColors.RingCarbs,
-                    )
+                    NutritionRingStat("Carbs", "${totalCarbs}g", (totalCarbs / 260f).coerceIn(0f, 1f), BrandColors.RingCarbs)
                 }
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

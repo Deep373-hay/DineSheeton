@@ -1,14 +1,24 @@
 package com.dinesheeton.app.data
 
+import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.dinesheeton.app.BuildConfig
 import com.dinesheeton.app.R
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 
-class DineSheetonViewModel : ViewModel() {
+class DineSheetonViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val prefs = application.getSharedPreferences("dinecision_prefs", Context.MODE_PRIVATE)
 
     var showOnboarding by mutableStateOf(true)
         private set
@@ -17,6 +27,9 @@ class DineSheetonViewModel : ViewModel() {
         private set
 
     var showProfilesSheet by mutableStateOf(false)
+        private set
+
+    var showTeamCreditsSheet by mutableStateOf(false)
         private set
 
     var showNearbyStores by mutableStateOf(false)
@@ -64,8 +77,46 @@ class DineSheetonViewModel : ViewModel() {
     var snackbarMessage by mutableStateOf<String?>(null)
         private set
 
-    val activeFilters = mutableStateListOf("Nut-Free", "4 Servings")
+    // Custom "Developed by" & 6-Member Group Presentation State (Persisted!)
+    var customDeveloperName by mutableStateOf(
+        prefs.getString(KEY_DEV_NAME, "Team Dinecision") ?: "Team Dinecision",
+    )
+        private set
 
+    var showTeamBadgeMode by mutableStateOf(
+        prefs.getBoolean(KEY_SHOW_TEAM_MODE, false),
+    )
+        private set
+
+    val teamMembers = mutableStateListOf<TeamMemberCredit>()
+
+    val developerCreditLabel: String
+        get() = if (showTeamBadgeMode) {
+            "Developed by Team Dinecision (6 Members)"
+        } else {
+            "Developed by ${customDeveloperName.ifBlank { "Team Dinecision" }}"
+        }
+
+    // In-App GitHub Updater State
+    var isCheckingUpdate by mutableStateOf(false)
+        private set
+
+    var isDownloadingUpdate by mutableStateOf(false)
+        private set
+
+    var downloadProgress by mutableFloatStateOf(0f)
+        private set
+
+    var availableUpdate by mutableStateOf<ReleaseUpdateInfo?>(null)
+        private set
+
+    var updateStatusText by mutableStateOf("Installed: v${BuildConfig.VERSION_NAME} • ${BuildConfig.APPLICATION_ID}")
+        private set
+
+    var showUpdateDialog by mutableStateOf(false)
+        private set
+
+    val activeFilters = mutableStateListOf("Nut-Free", "4 Servings")
     val filterOptions = listOf("Low-Oil", "Nut-Free", "Veg & Non-Veg Mixed", "4 Servings")
 
     val days = listOf(
@@ -121,13 +172,11 @@ class DineSheetonViewModel : ViewModel() {
     )
 
     val pantryItems = mutableStateListOf(
-        // Featured 5 items matching exact mockup order
         PantryItem("p1", "Fresh Tomatoes", PantryCategory.PRODUCE, "1.2 kg", 0.30f, 2, R.drawable.prod_tomatoes),
         PantryItem("p2", "Whole Wheat Atta", PantryCategory.GRAINS_DAL, "4.5 kg", 0.65f, null, R.drawable.prod_atta),
         PantryItem("p3", "Paneer", PantryCategory.DAIRY, "200g", 0.42f, 1, R.drawable.prod_paneer),
         PantryItem("p4", "Amul Fresh Milk", PantryCategory.DAIRY, "1L", 0.25f, 2, R.drawable.prod_milk),
         PantryItem("p5", "Mustard Oil", PantryCategory.SPICES, "800 ml", 0.48f, null, R.drawable.prod_oil, isLowStock = true),
-        // Remaining realistic Indian pantry items to bring total to 28 (Produce 8, Grains & Dal 6, Dairy 4, Spices 10)
         PantryItem("p6", "Ripe Bananas", PantryCategory.PRODUCE, "6 pcs", 0.55f, 3, R.drawable.prod_bananas),
         PantryItem("p7", "Bhindi (Okra)", PantryCategory.PRODUCE, "400g", 0.62f, 3, R.drawable.meal_dal_tadka),
         PantryItem("p8", "Potatoes", PantryCategory.PRODUCE, "2 kg", 0.80f, 12, R.drawable.prod_tomatoes),
@@ -135,16 +184,13 @@ class DineSheetonViewModel : ViewModel() {
         PantryItem("p10", "Ginger & Garlic", PantryCategory.PRODUCE, "250g", 0.68f, 9, R.drawable.prod_tomatoes),
         PantryItem("p11", "Lemon", PantryCategory.PRODUCE, "4 pcs", 0.50f, 6, R.drawable.prod_bananas),
         PantryItem("p12", "Moong Sprouts", PantryCategory.PRODUCE, "200g", 0.72f, 3, R.drawable.meal_poha),
-
         PantryItem("p13", "Basmati Rice", PantryCategory.GRAINS_DAL, "3 kg", 0.75f, null, R.drawable.prod_atta),
         PantryItem("p14", "Toor Dal", PantryCategory.GRAINS_DAL, "1 kg", 0.60f, null, R.drawable.prod_atta),
         PantryItem("p15", "Poha (Flattened Rice)", PantryCategory.GRAINS_DAL, "500g", 0.52f, null, R.drawable.meal_poha),
         PantryItem("p16", "Moong Dal", PantryCategory.GRAINS_DAL, "750g", 0.64f, null, R.drawable.prod_atta),
         PantryItem("p17", "Chana Dal", PantryCategory.GRAINS_DAL, "500g", 0.58f, null, R.drawable.prod_atta),
-
         PantryItem("p18", "Fresh Curd (Dahi)", PantryCategory.DAIRY, "400g", 0.60f, 3, R.drawable.prod_milk),
         PantryItem("p19", "Dairy Butter", PantryCategory.DAIRY, "100g", 0.45f, 14, R.drawable.prod_butter),
-
         PantryItem("p20", "Turmeric Powder", PantryCategory.SPICES, "200g", 0.85f, null, R.drawable.prod_oil),
         PantryItem("p21", "Cumin Seeds (Jeera)", PantryCategory.SPICES, "150g", 0.78f, null, R.drawable.prod_oil),
         PantryItem("p22", "Garam Masala", PantryCategory.SPICES, "100g", 0.70f, null, R.drawable.prod_oil),
@@ -164,7 +210,6 @@ class DineSheetonViewModel : ViewModel() {
     )
 
     val meals = mutableStateListOf(
-        // Today (Tue) — exact 3 cards from mockup
         MealItem(
             id = "meal_tue_b",
             slot = "Breakfast",
@@ -243,7 +288,6 @@ class DineSheetonViewModel : ViewModel() {
                 "Serve hot with soft whole wheat phulka rotis & fresh coriander.",
             ),
         ),
-        // Wednesday
         MealItem(
             id = "meal_wed_b",
             slot = "Breakfast",
@@ -304,7 +348,6 @@ class DineSheetonViewModel : ViewModel() {
             allergenNote = "Nut-free & mild spice option included.",
             quickSteps = listOf("Saute fresh paneer & tomatoes with garam masala.", "Serve with hot phulkas."),
         ),
-        // Thu - Sun representative menus
         MealItem(
             id = "meal_thu_b",
             slot = "Breakfast",
@@ -460,90 +503,178 @@ class DineSheetonViewModel : ViewModel() {
     )
 
     val stores = listOf(
-        GroceryStore(
-            id = "st1",
-            name = "Gupta Kirana Store",
-            distanceLabel = "320m away",
-            distanceMeters = 320,
-            rating = 4.6,
-            availableItems = 4,
-            totalNeeded = 4,
-            estimatedTotal = 185,
-            activeDeals = 2,
-            address = "14 Lake Road Market, Near Bus Stop",
-            openHours = "Open till 10:30 PM",
-            isVerifiedPartner = true,
-            mapX = 0.48f,
-            mapY = 0.46f,
-        ),
-        GroceryStore(
-            id = "st2",
-            name = "Super Mart",
-            distanceLabel = "450m away",
-            distanceMeters = 450,
-            rating = 4.5,
-            availableItems = 4,
-            totalNeeded = 4,
-            estimatedTotal = 204,
-            activeDeals = 2,
-            address = "Block B, Station Avenue",
-            openHours = "Open till 11:00 PM",
-            isVerifiedPartner = true,
-            mapX = 0.72f,
-            mapY = 0.34f,
-        ),
-        GroceryStore(
-            id = "st3",
-            name = "FreshMart Organic",
-            distanceLabel = "780m away",
-            distanceMeters = 780,
-            rating = 4.8,
-            availableItems = 3,
-            totalNeeded = 4,
-            estimatedTotal = 230,
-            activeDeals = 1,
-            address = "Green Park Main Lane",
-            openHours = "Open till 9:30 PM",
-            isVerifiedPartner = true,
-            mapX = 0.25f,
-            mapY = 0.62f,
-        ),
-        GroceryStore(
-            id = "st4",
-            name = "Bharat Daily Needs",
-            distanceLabel = "1.1 km away",
-            distanceMeters = 1100,
-            rating = 4.2,
-            availableItems = 4,
-            totalNeeded = 4,
-            estimatedTotal = 192,
-            activeDeals = 3,
-            address = "Central Plaza Ground Floor",
-            openHours = "Open 24 hrs",
-            isVerifiedPartner = false,
-            mapX = 0.78f,
-            mapY = 0.70f,
-        ),
+        GroceryStore("st1", "Gupta Kirana Store", "320m away", 320, 4.6, 4, 4, 185, 2, "14 Lake Road Market, Near Bus Stop", "Open till 10:30 PM", true, 0.48f, 0.46f),
+        GroceryStore("st2", "Super Mart", "450m away", 450, 4.5, 4, 4, 204, 2, "Block B, Station Avenue", "Open till 11:00 PM", true, 0.72f, 0.34f),
+        GroceryStore("st3", "FreshMart Organic", "780m away", 780, 4.8, 3, 4, 230, 1, "Green Park Main Lane", "Open till 9:30 PM", true, 0.25f, 0.62f),
+        GroceryStore("st4", "Bharat Daily Needs", "1.1 km away", 1100, 4.2, 4, 4, 192, 3, "Central Plaza Ground Floor", "Open 24 hrs", false, 0.78f, 0.70f),
     )
+
+    init {
+        loadTeamCredits()
+        // Silently check GitHub Releases for newer APK on startup
+        checkForUpdates(silent = true)
+    }
+
+    private fun defaultTeam(): List<TeamMemberCredit> = listOf(
+        TeamMemberCredit(1, "Member 1 (Lead)", "Project Lead & Concept", 0xFF16A34A),
+        TeamMemberCredit(2, "Member 2", "Android & Jetpack Compose", 0xFF0EA5E9),
+        TeamMemberCredit(3, "Member 3", "UI/UX & Glassy Design", 0xFF8B5CF6),
+        TeamMemberCredit(4, "Member 4", "Meal Planning & Data", 0xFFF59E0B),
+        TeamMemberCredit(5, "Member 5", "Budget & Grocery Flow", 0xFFEC4899),
+        TeamMemberCredit(6, "Member 6", "Research, QA & Pitch", 0xFF14B8A6),
+    )
+
+    private fun loadTeamCredits() {
+        teamMembers.clear()
+        val savedJson = prefs.getString(KEY_TEAM_JSON, null)
+        if (savedJson.isNullOrBlank()) {
+            teamMembers.addAll(defaultTeam())
+            return
+        }
+        try {
+            val arr = JSONArray(savedJson)
+            val loaded = mutableListOf<TeamMemberCredit>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                loaded.add(
+                    TeamMemberCredit(
+                        slot = obj.optInt("slot", i + 1),
+                        name = obj.optString("name", "Member ${i + 1}"),
+                        role = obj.optString("role", "Team Member"),
+                        colorHex = obj.optLong("color", 0xFF16A34A),
+                    ),
+                )
+            }
+            if (loaded.size == 6) {
+                teamMembers.addAll(loaded)
+            } else {
+                teamMembers.addAll(defaultTeam())
+            }
+        } catch (_: Exception) {
+            teamMembers.addAll(defaultTeam())
+        }
+    }
+
+    private fun persistTeamCredits() {
+        val arr = JSONArray()
+        teamMembers.forEach { m ->
+            arr.put(
+                JSONObject().apply {
+                    put("slot", m.slot)
+                    put("name", m.name)
+                    put("role", m.role)
+                    put("color", m.colorHex)
+                },
+            )
+        }
+        prefs.edit().putString(KEY_TEAM_JSON, arr.toString()).apply()
+    }
+
+    fun updateCustomDeveloperName(name: String, setTeamMode: Boolean = false) {
+        val clean = name.trim().ifEmpty { "Team Dinecision" }
+        customDeveloperName = clean
+        showTeamBadgeMode = setTeamMode
+        prefs.edit()
+            .putString(KEY_DEV_NAME, clean)
+            .putBoolean(KEY_SHOW_TEAM_MODE, setTeamMode)
+            .apply()
+        snackbarMessage = "Updated: $developerCreditLabel"
+    }
+
+    fun toggleTeamBadgeMode(enabled: Boolean) {
+        showTeamBadgeMode = enabled
+        prefs.edit().putBoolean(KEY_SHOW_TEAM_MODE, enabled).apply()
+    }
+
+    fun updateTeamMember(slot: Int, name: String, role: String) {
+        val idx = teamMembers.indexOfFirst { it.slot == slot }
+        if (idx >= 0) {
+            val old = teamMembers[idx]
+            teamMembers[idx] = old.copy(
+                name = name.trim().ifEmpty { "Member $slot" },
+                role = role.trim().ifEmpty { old.role },
+            )
+            persistTeamCredits()
+            snackbarMessage = "Saved Member $slot: ${teamMembers[idx].name}"
+        }
+    }
+
+    fun resetTeamDefaults() {
+        teamMembers.clear()
+        teamMembers.addAll(defaultTeam())
+        persistTeamCredits()
+        updateCustomDeveloperName("Team Dinecision", setTeamMode = false)
+    }
+
+    // In-App Update Actions
+    fun checkForUpdates(silent: Boolean = false) {
+        if (isCheckingUpdate) return
+        viewModelScope.launch {
+            isCheckingUpdate = true
+            if (!silent) {
+                updateStatusText = "Checking GitHub Releases..."
+            }
+            when (val result = AppUpdater.checkLatestRelease()) {
+                is UpdateCheckResult.Available -> {
+                    availableUpdate = result.info
+                    updateStatusText = "Update available: ${result.info.tagName} (installed v${BuildConfig.VERSION_NAME})"
+                    showUpdateDialog = true
+                }
+                is UpdateCheckResult.UpToDate -> {
+                    availableUpdate = null
+                    updateStatusText = "You are on the latest version (v${result.currentVersion}) ✓"
+                    if (!silent) {
+                        snackbarMessage = "Dinecision v${result.currentVersion} is already up to date!"
+                    }
+                }
+                is UpdateCheckResult.Error -> {
+                    updateStatusText = "Installed v${BuildConfig.VERSION_NAME} • ${result.message}"
+                    if (!silent) {
+                        snackbarMessage = result.message
+                    }
+                }
+            }
+            isCheckingUpdate = false
+        }
+    }
+
+    fun startInAppUpdate(context: Context) {
+        val info = availableUpdate ?: return
+        if (isDownloadingUpdate) return
+
+        if (!AppUpdater.canRequestPackageInstalls(context)) {
+            snackbarMessage = "Allow \"Install unknown apps\" for Dinecision, then tap Update Now again."
+            AppUpdater.openInstallUnknownAppsSettings(context)
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                isDownloadingUpdate = true
+                downloadProgress = 0f
+                updateStatusText = "Downloading ${info.tagName}..."
+                val apkFile = AppUpdater.downloadApk(context, info) { p ->
+                    downloadProgress = p
+                }
+                isDownloadingUpdate = false
+                updateStatusText = "Launching installer for ${info.tagName}..."
+                AppUpdater.installApkInPlace(context, apkFile)
+            } catch (e: Exception) {
+                isDownloadingUpdate = false
+                downloadProgress = 0f
+                val msg = "Download failed: ${e.localizedMessage ?: "Network error"}"
+                updateStatusText = msg
+                snackbarMessage = msg
+            }
+        }
+    }
 
     // Derived properties
     val totalPantryCount: Int get() = pantryItems.size
-
-    val expiringSoonCount: Int
-        get() = pantryItems.count { it.expiryDays != null && it.expiryDays <= 2 }
-
-    val missingIngredientsCount: Int
-        get() = shoppingItems.count { it.isMealMissing && !it.checked } +
-            shoppingItems.count { it.isMealMissing && it.checked }
-
-    val mealMissingNames: List<String>
-        get() = shoppingItems.filter { it.isMealMissing }.map { it.name }
-
-    val budgetRatio: Float
-        get() = if (monthlyBudget > 0) (monthlySpent.toFloat() / monthlyBudget).coerceIn(0f, 1f) else 0f
-
+    val expiringSoonCount: Int get() = pantryItems.count { it.expiryDays != null && it.expiryDays <= 2 }
+    val mealMissingNames: List<String> get() = shoppingItems.filter { it.isMealMissing }.map { it.name }
+    val budgetRatio: Float get() = if (monthlyBudget > 0) (monthlySpent.toFloat() / monthlyBudget).coerceIn(0f, 1f) else 0f
     val budgetPercent: Int get() = (budgetRatio * 100).toInt()
-
     val budgetRemaining: Int get() = (monthlyBudget - monthlySpent).coerceAtLeast(0)
 
     val mealsForSelectedDay: List<MealItem>
@@ -555,36 +686,21 @@ class DineSheetonViewModel : ViewModel() {
     val filteredPantryItems: List<PantryItem>
         get() = pantryItems.filter { item ->
             val matchesCat = selectedPantryCategory == PantryCategory.ALL || item.category == selectedPantryCategory
-            val matchesQuery = pantrySearchQuery.isBlank() ||
-                item.name.contains(pantrySearchQuery, ignoreCase = true)
+            val matchesQuery = pantrySearchQuery.isBlank() || item.name.contains(pantrySearchQuery, ignoreCase = true)
             val matchesExp = !onlyExpiringFilter || (item.expiryDays != null && item.expiryDays <= 2)
             matchesCat && matchesQuery && matchesExp
         }
 
-    fun categoryCount(category: PantryCategory): Int {
-        return if (category == PantryCategory.ALL) pantryItems.size
-        else pantryItems.count { it.category == category }
-    }
+    fun categoryCount(category: PantryCategory): Int =
+        if (category == PantryCategory.ALL) pantryItems.size else pantryItems.count { it.category == category }
 
-    // Actions
-    fun completeOnboarding() {
-        showOnboarding = false
-    }
-
-    fun selectTab(tab: MainTab) {
-        activeTab = tab
-    }
-
-    fun selectDay(index: Int) {
-        selectedDayIndex = index
-    }
+    // App Actions
+    fun completeOnboarding() { showOnboarding = false }
+    fun selectTab(tab: MainTab) { activeTab = tab }
+    fun selectDay(index: Int) { selectedDayIndex = index }
 
     fun toggleFilter(filter: String) {
-        if (activeFilters.contains(filter)) {
-            activeFilters.remove(filter)
-        } else {
-            activeFilters.add(filter)
-        }
+        if (activeFilters.contains(filter)) activeFilters.remove(filter) else activeFilters.add(filter)
     }
 
     fun selectPantryCategory(category: PantryCategory) {
@@ -592,9 +708,7 @@ class DineSheetonViewModel : ViewModel() {
         onlyExpiringFilter = false
     }
 
-    fun updatePantrySearch(query: String) {
-        pantrySearchQuery = query
-    }
+    fun updatePantrySearch(query: String) { pantrySearchQuery = query }
 
     fun toggleExpiringFilter() {
         onlyExpiringFilter = !onlyExpiringFilter
@@ -603,10 +717,7 @@ class DineSheetonViewModel : ViewModel() {
 
     fun toggleShoppingItem(id: String) {
         val idx = shoppingItems.indexOfFirst { it.id == id }
-        if (idx >= 0) {
-            val item = shoppingItems[idx]
-            shoppingItems[idx] = item.copy(checked = !item.checked)
-        }
+        if (idx >= 0) shoppingItems[idx] = shoppingItems[idx].copy(checked = !shoppingItems[idx].checked)
     }
 
     fun addShoppingItem(name: String, quantity: String, reason: String = "Manual household addition") {
@@ -618,37 +729,18 @@ class DineSheetonViewModel : ViewModel() {
         }
         shoppingItems.add(
             0,
-            ShoppingItem(
-                id = "s_${System.currentTimeMillis()}",
-                name = trimmed,
-                quantity = quantity.ifBlank { "1 unit" },
-                reason = reason,
-                isMealMissing = false,
-                checked = false,
-                estimatedPrice = 40,
-            ),
+            ShoppingItem("s_${System.currentTimeMillis()}", trimmed, quantity.ifBlank { "1 unit" }, reason, false, false, 40),
         )
         snackbarMessage = "Added $trimmed to Smart Shopping List"
     }
 
     fun moveCheckedToPantry() {
         val checked = shoppingItems.filter { it.checked }
-        if (checked.isEmpty()) {
-            snackbarMessage = "Select at least one item to move to pantry"
-            return
-        }
+        if (checked.isEmpty()) return
         checked.forEach { s ->
             pantryItems.add(
                 0,
-                PantryItem(
-                    id = "p_${System.currentTimeMillis()}_${s.id}",
-                    name = s.name,
-                    category = PantryCategory.PRODUCE,
-                    quantityLabel = s.quantity,
-                    stockProgress = 0.85f,
-                    expiryDays = 5,
-                    imageRes = R.drawable.prod_tomatoes,
-                ),
+                PantryItem("p_${System.currentTimeMillis()}_${s.id}", s.name, PantryCategory.PRODUCE, s.quantity, 0.85f, 5, R.drawable.prod_tomatoes),
             )
             monthlySpent += s.estimatedPrice
         }
@@ -668,15 +760,7 @@ class DineSheetonViewModel : ViewModel() {
         }
         pantryItems.add(
             0,
-            PantryItem(
-                id = "p_${System.currentTimeMillis()}",
-                name = trimmed,
-                category = if (category == PantryCategory.ALL) PantryCategory.PRODUCE else category,
-                quantityLabel = quantity.ifBlank { "1 pack" },
-                stockProgress = 0.85f,
-                expiryDays = expiryDays,
-                imageRes = img,
-            ),
+            PantryItem("p_${System.currentTimeMillis()}", trimmed, if (category == PantryCategory.ALL) PantryCategory.PRODUCE else category, quantity.ifBlank { "1 pack" }, 0.85f, expiryDays, img),
         )
         snackbarMessage = "Added $trimmed to Pantry Inventory"
     }
@@ -720,22 +804,9 @@ class DineSheetonViewModel : ViewModel() {
     fun addMember(name: String, relation: String, dietType: String, allergy: String) {
         val cleanName = name.trim()
         if (cleanName.isEmpty()) return
-        val initials = cleanName.split(" ")
-            .take(2)
-            .mapNotNull { it.firstOrNull()?.uppercase() }
-            .joinToString("")
-            .ifEmpty { "M" }
+        val initials = cleanName.split(" ").take(2).mapNotNull { it.firstOrNull()?.uppercase() }.joinToString("").ifEmpty { "M" }
         members.add(
-            HouseholdMember(
-                id = "m_${System.currentTimeMillis()}",
-                name = cleanName,
-                relation = relation.ifBlank { "Family Member" },
-                dietType = dietType,
-                preferences = listOf("Balanced", "Home-Style"),
-                allergies = if (allergy.isBlank()) emptyList() else listOf(allergy.trim()),
-                avatarInitials = initials,
-                avatarColorHex = 0xFF0D9488,
-            ),
+            HouseholdMember("m_${System.currentTimeMillis()}", cleanName, relation.ifBlank { "Family Member" }, dietType, listOf("Balanced", "Home-Style"), if (allergy.isBlank()) emptyList() else listOf(allergy.trim()), initials, 0xFF0D9488),
         )
         snackbarMessage = "Added $cleanName to household profile"
     }
@@ -746,25 +817,25 @@ class DineSheetonViewModel : ViewModel() {
             "${idx + 1}. $mark ${item.name} — ${item.quantity} (est. ₹${item.estimatedPrice})"
         }
         return buildString {
-            appendLine("🛒 DineSheeton — Smart Shopping List")
+            appendLine("🛒 Dinecision — Smart Shopping List")
             appendLine("Household • ${members.size} Members")
             appendLine()
             lines.forEach { appendLine(it) }
             appendLine()
             appendLine("Recommended Store: Gupta Kirana Store (320m away)")
             appendLine("Estimated Total: ₹${shoppingItems.sumOf { it.estimatedPrice }.coerceAtLeast(185)}")
+            appendLine(developerCreditLabel)
         }
     }
 
     // Modal controls
     fun openProfiles() { showProfilesSheet = true }
     fun closeProfiles() { showProfilesSheet = false }
+    fun openTeamCredits() { showTeamCreditsSheet = true }
+    fun closeTeamCredits() { showTeamCreditsSheet = false }
     fun openNearbyStores() { showNearbyStores = true }
     fun closeNearbyStores() { showNearbyStores = false }
-    fun openAddItem(scanner: Boolean = false) {
-        startScannerMode = scanner
-        showAddItemSheet = true
-    }
+    fun openAddItem(scanner: Boolean = false) { startScannerMode = scanner; showAddItemSheet = true }
     fun closeAddItem() { showAddItemSheet = false }
     fun openMealDetail(meal: MealItem) { selectedMealDetail = meal }
     fun closeMealDetail() { selectedMealDetail = null }
@@ -776,6 +847,13 @@ class DineSheetonViewModel : ViewModel() {
     fun closeShareDialog() { showShareDialog = false }
     fun openLoginSheet() { showLoginSheet = true }
     fun closeLoginSheet() { showLoginSheet = false }
+    fun dismissUpdateDialog() { showUpdateDialog = false }
     fun clearSnackbar() { snackbarMessage = null }
     fun showMessage(msg: String) { snackbarMessage = msg }
+
+    companion object {
+        private const val KEY_DEV_NAME = "custom_developer_name"
+        private const val KEY_SHOW_TEAM_MODE = "show_team_badge_mode"
+        private const val KEY_TEAM_JSON = "team_members_json"
+    }
 }

@@ -836,7 +836,7 @@ fun LoginBottomSheet(vm: DineSheetonViewModel) {
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = BrandColors.GreenPrimary),
             ) {
-                Text("Continue to DineSheeton", fontWeight = FontWeight.Bold)
+                Text("Continue to Dinecision", fontWeight = FontWeight.Bold)
             }
         }
     }

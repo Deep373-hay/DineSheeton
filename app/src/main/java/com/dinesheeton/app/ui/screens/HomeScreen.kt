@@ -10,11 +10,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ListAlt
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.ListAlt
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -43,14 +45,12 @@ fun HomeScreen(vm: DineSheetonViewModel) {
     val dinner = vm.meals.firstOrNull { it.dayIndex == 0 && it.slot == "Dinner" }
     val missingCount = vm.mealMissingNames.size
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BrandColors.BackgroundLight),
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
         DineHeader(
-            title = "DineSheeton",
+            title = "Dinecision",
             isHomeStyle = true,
+            hasUpdateBadge = vm.availableUpdate != null,
+            onTeamClick = vm::openTeamCredits,
             onProfileClick = vm::openProfiles,
         )
 
@@ -58,10 +58,10 @@ fun HomeScreen(vm: DineSheetonViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .padding(bottom = 86.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Greeting block
             Column {
                 Text(
                     text = "Good Evening, Priya 👋",
@@ -73,13 +73,13 @@ fun HomeScreen(vm: DineSheetonViewModel) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "Household Profile • ${vm.members.size} Members",
-                    fontSize = 14.sp,
+                    fontSize = 13.5.sp,
                     color = BrandColors.TextSecondary,
                     modifier = Modifier.clickable(onClick = vm::openProfiles),
                 )
             }
 
-            // Monthly Budget Status Card
+            // Monthly Budget Status Glass Card
             DineCard(onClick = { vm.selectTab(MainTab.DEALS) }) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -93,26 +93,26 @@ fun HomeScreen(vm: DineSheetonViewModel) {
                         color = BrandColors.TextPrimary,
                     )
                     Icon(
-                        imageVector = Icons.Rounded.ArrowForward,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
-                        tint = BrandColors.TextMuted,
+                        tint = BrandColors.GreenPrimary,
                         modifier = Modifier.size(18.dp),
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = "Spent: ₹${formatInr(vm.monthlySpent)} / ₹${formatInr(vm.monthlyBudget)}",
-                    fontSize = 16.5.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = BrandColors.TextPrimary,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
-                DineProgressBar(progress = vm.budgetRatio, height = 9.dp)
+                DineProgressBar(progress = vm.budgetRatio, height = 10.dp)
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "Pantry: ${vm.totalPantryCount} Items • ${vm.expiringSoonCount} Expiring Soon ",
-                        fontSize = 13.sp,
+                        fontSize = 12.8.sp,
                         color = BrandColors.TextSecondary,
                     )
                     Icon(
@@ -124,7 +124,7 @@ fun HomeScreen(vm: DineSheetonViewModel) {
                 }
             }
 
-            // Today's Meal Plan Card
+            // Today's Meal Plan Glass Card
             if (dinner != null) {
                 DineCard(onClick = { vm.selectTab(MainTab.MEALS) }) {
                     Row(
@@ -139,9 +139,9 @@ fun HomeScreen(vm: DineSheetonViewModel) {
                             color = BrandColors.TextPrimary,
                         )
                         Icon(
-                            imageVector = Icons.Rounded.ArrowForward,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                             contentDescription = null,
-                            tint = BrandColors.TextMuted,
+                            tint = BrandColors.GreenPrimary,
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -171,8 +171,9 @@ fun HomeScreen(vm: DineSheetonViewModel) {
                             contentDescription = dinner.title,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(68.dp)
-                                .clip(RoundedCornerShape(12.dp)),
+                                .size(70.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .border(1.dp, Color.White, RoundedCornerShape(14.dp)),
                         )
                     }
                     if (missingCount > 0) {
@@ -185,7 +186,7 @@ fun HomeScreen(vm: DineSheetonViewModel) {
                 }
             }
 
-            // 2x2 Quick Action Buttons
+            // 2x2 Glass Quick Action Buttons
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -198,7 +199,7 @@ fun HomeScreen(vm: DineSheetonViewModel) {
                         onClick = { vm.openAddItem(scanner = true) },
                     )
                     QuickActionButton(
-                        icon = Icons.Outlined.ListAlt,
+                        icon = Icons.AutoMirrored.Outlined.ListAlt,
                         label = "Smart List",
                         modifier = Modifier.weight(1f),
                         onClick = { vm.selectTab(MainTab.LIST) },
@@ -229,7 +230,7 @@ fun HomeScreen(vm: DineSheetonViewModel) {
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = BrandColors.TextPrimary,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = 2.dp),
             )
 
             Row(
@@ -250,10 +251,10 @@ fun HomeScreen(vm: DineSheetonViewModel) {
                                 contentDescription = deal.productName,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(52.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .size(54.dp)
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(Color.White)
-                                    .border(1.dp, BrandColors.DividerLight, RoundedCornerShape(10.dp)),
+                                    .border(1.dp, Color.White, RoundedCornerShape(12.dp)),
                             )
                             Spacer(modifier = Modifier.width(11.dp))
                             Column(modifier = Modifier.weight(1f)) {
@@ -279,7 +280,65 @@ fun HomeScreen(vm: DineSheetonViewModel) {
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            // Sleek Glassy "Developed by <Custom>" Footer Attribution Card
+            DineCard(
+                cornerRadius = 16.dp,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                onClick = vm::openTeamCredits,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(BrandColors.GreenBright, BrandColors.GreenDark),
+                                    ),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = vm.developerCreditLabel,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = BrandColors.GreenDeep,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = if (vm.availableUpdate != null) {
+                                    "New update ${vm.availableUpdate!!.tagName} available • Tap"
+                                } else {
+                                    "6-Member Group • Tap to customize name & updates"
+                                },
+                                fontSize = 11.sp,
+                                color = if (vm.availableUpdate != null) BrandColors.OrangeAccent else BrandColors.TextSecondary,
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = BrandColors.GreenPrimary,
+                        modifier = Modifier.size(17.dp),
+                    )
+                }
+            }
         }
     }
 }
@@ -293,18 +352,21 @@ private fun QuickActionButton(
 ) {
     DineCard(
         modifier = modifier,
-        cornerRadius = 14.dp,
+        cornerRadius = 16.dp,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
         onClick = onClick,
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(BrandColors.GreenSoftBg),
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(BrandColors.GreenPillBg, BrandColors.GreenSoftBg),
+                        ),
+                    )
+                    .border(0.8.dp, Color.White, RoundedCornerShape(11.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

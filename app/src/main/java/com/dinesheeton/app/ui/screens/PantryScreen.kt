@@ -14,14 +14,17 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
@@ -45,80 +48,57 @@ fun PantryScreen(vm: DineSheetonViewModel) {
     val items = vm.filteredPantryItems
     var selectedForAction by remember { mutableStateOf<PantryItem?>(null) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BrandColors.BackgroundLight),
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             DineHeader(
                 title = "Pantry Inventory",
+                hasUpdateBadge = vm.availableUpdate != null,
+                onTeamClick = vm::openTeamCredits,
                 onProfileClick = vm::openProfiles,
             )
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 12.dp,
-                    bottom = 92.dp,
-                ),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 156.dp),
                 verticalArrangement = Arrangement.spacedBy(11.dp),
             ) {
-                // Search Bar
                 item {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(BrandColors.SurfaceWhite)
-                            .border(1.dp, BrandColors.CardBorder, RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = 0.84f))
+                            .border(1.dp, Color.White, RoundedCornerShape(14.dp))
                             .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = "Search",
-                            tint = BrandColors.TextMuted,
-                            modifier = Modifier.size(20.dp),
-                        )
+                        Icon(Icons.Rounded.Search, "Search", tint = BrandColors.GreenPrimary, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(10.dp))
                         Box(modifier = Modifier.weight(1f)) {
                             if (vm.pantrySearchQuery.isEmpty()) {
-                                Text(
-                                    text = "Search available ingredients...",
-                                    fontSize = 14.5.sp,
-                                    color = BrandColors.TextMuted,
-                                )
+                                Text("Search available ingredients...", fontSize = 14.sp, color = BrandColors.TextMuted)
                             }
                             BasicTextField(
                                 value = vm.pantrySearchQuery,
                                 onValueChange = vm::updatePantrySearch,
                                 singleLine = true,
-                                textStyle = TextStyle(
-                                    fontSize = 14.5.sp,
-                                    color = BrandColors.TextPrimary,
-                                ),
+                                textStyle = TextStyle(fontSize = 14.sp, color = BrandColors.TextPrimary),
                                 cursorBrush = SolidColor(BrandColors.GreenPrimary),
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
                         if (vm.pantrySearchQuery.isNotEmpty()) {
                             Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "Clear",
+                                Icons.Rounded.Close,
+                                "Clear",
                                 tint = BrandColors.TextMuted,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .clickable { vm.updatePantrySearch("") },
+                                modifier = Modifier.size(18.dp).clickable { vm.updatePantrySearch("") },
                             )
                         }
                     }
                 }
 
-                // Wrapped category filter chips matching mockup
                 item {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -131,18 +111,20 @@ fun PantryScreen(vm: DineSheetonViewModel) {
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(20.dp))
-                                    .background(if (selected) BrandColors.GreenPrimary else BrandColors.SurfaceWhite)
-                                    .border(
-                                        1.dp,
-                                        if (selected) BrandColors.GreenPrimary else BrandColors.CardBorder,
-                                        RoundedCornerShape(20.dp),
+                                    .background(
+                                        if (selected) {
+                                            Brush.horizontalGradient(listOf(BrandColors.GreenBright, BrandColors.GreenPrimary))
+                                        } else {
+                                            Brush.horizontalGradient(listOf(BrandColors.ChipInactiveBg, BrandColors.ChipInactiveBg))
+                                        },
                                     )
+                                    .border(1.dp, if (selected) Color.Transparent else Color.White, RoundedCornerShape(20.dp))
                                     .clickable { vm.selectPantryCategory(cat) }
                                     .padding(horizontal = 13.dp, vertical = 7.dp),
                             ) {
                                 Text(
                                     text = "${cat.label} ($count)",
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.2.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (selected) Color.White else BrandColors.TextPrimary,
                                 )
@@ -151,7 +133,6 @@ fun PantryScreen(vm: DineSheetonViewModel) {
                     }
                 }
 
-                // Expiring alert banner
                 if (vm.expiringSoonCount > 0) {
                     item {
                         AmberAlertBanner(
@@ -165,48 +146,28 @@ fun PantryScreen(vm: DineSheetonViewModel) {
                     }
                 }
 
-                // Inventory Cards
                 items(items, key = { it.id }) { item ->
                     val isExpiring = item.expiryDays != null && item.expiryDays <= 2
-                    val statusColor = when {
-                        isExpiring -> BrandColors.AmberIcon
-                        item.isLowStock -> BrandColors.GreenPrimary
-                        else -> BrandColors.GreenPrimary
-                    }
+                    val statusColor = if (isExpiring) BrandColors.AmberIcon else BrandColors.GreenPrimary
 
-                    DineCard(
-                        contentPadding = PaddingValues(13.dp),
-                        onClick = { selectedForAction = item },
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
+                    DineCard(contentPadding = PaddingValues(13.dp), onClick = { selectedForAction = item }) {
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Image(
                                 painter = painterResource(id = item.imageRes),
                                 contentDescription = item.name,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(56.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(Color.White)
-                                    .border(1.dp, BrandColors.DividerLight, RoundedCornerShape(10.dp)),
+                                    .border(1.dp, Color.White, RoundedCornerShape(12.dp)),
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.name,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = BrandColors.TextPrimary,
-                                )
+                                Text(item.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = BrandColors.TextPrimary)
                                 Spacer(modifier = Modifier.height(3.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = "${item.quantityLabel} • ",
-                                        fontSize = 12.5.sp,
-                                        color = BrandColors.TextSecondary,
-                                    )
+                                    Text("${item.quantityLabel} • ", fontSize = 12.5.sp, color = BrandColors.TextSecondary)
                                     if (isExpiring) {
                                         Text(
                                             text = "Expiry: ${item.expiryDays} ${if (item.expiryDays == 1) "day" else "days"} left ",
@@ -214,33 +175,15 @@ fun PantryScreen(vm: DineSheetonViewModel) {
                                             fontWeight = FontWeight.SemiBold,
                                             color = BrandColors.AmberText,
                                         )
-                                        Icon(
-                                            imageVector = Icons.Rounded.WarningAmber,
-                                            contentDescription = null,
-                                            tint = BrandColors.AmberIcon,
-                                            modifier = Modifier.size(14.dp),
-                                        )
+                                        Icon(Icons.Rounded.WarningAmber, null, tint = BrandColors.AmberIcon, modifier = Modifier.size(14.dp))
                                     } else if (item.expiryDays != null) {
-                                        Text(
-                                            text = "Fresh • ${item.expiryDays} days left",
-                                            fontSize = 12.5.sp,
-                                            color = BrandColors.TextSecondary,
-                                        )
+                                        Text("Fresh • ${item.expiryDays} days left", fontSize = 12.5.sp, color = BrandColors.TextSecondary)
                                     } else {
-                                        Text(
-                                            text = "Sufficient stock",
-                                            fontSize = 12.5.sp,
-                                            color = BrandColors.TextSecondary,
-                                        )
+                                        Text("Sufficient stock", fontSize = 12.5.sp, color = BrandColors.TextSecondary)
                                     }
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
-                                DineProgressBar(
-                                    progress = item.stockProgress,
-                                    color = statusColor,
-                                    height = 6.dp,
-                                    modifier = Modifier.fillMaxWidth(0.55f),
-                                )
+                                DineProgressBar(progress = item.stockProgress, color = statusColor, height = 6.dp, modifier = Modifier.fillMaxWidth(0.55f))
                             }
                         }
                     }
@@ -248,68 +191,44 @@ fun PantryScreen(vm: DineSheetonViewModel) {
             }
         }
 
-        // Floating "+ Add Item" green pill matching mockup
         FloatingActionButton(
             onClick = { vm.openAddItem(scanner = false) },
             containerColor = BrandColors.GreenPrimary,
             contentColor = Color.White,
             shape = RoundedCornerShape(28.dp),
-            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
+            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 18.dp, bottom = 18.dp)
+                .padding(end = 18.dp, bottom = 92.dp)
                 .height(48.dp),
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = "Add Item",
-                    modifier = Modifier.size(20.dp),
-                )
+            Row(modifier = Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Add, "Add Item", modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "Add Item",
-                    fontSize = 14.5.sp,
-                    fontWeight = FontWeight.Bold,
-                )
+                Text("Add Item", fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
 
-    // Simple item action confirmation dialog
     selectedForAction?.let { item ->
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { selectedForAction = null },
             containerColor = Color.White,
-            title = {
-                Text(text = item.name, fontWeight = FontWeight.Bold, color = BrandColors.TextPrimary)
-            },
+            title = { Text(item.name, fontWeight = FontWeight.Bold, color = BrandColors.TextPrimary) },
             text = {
                 Text(
-                    text = "Current stock: ${item.quantityLabel} (${item.category.label}).\nMark as finished to automatically move it to your Smart Shopping List?",
+                    "Current stock: ${item.quantityLabel} (${item.category.label}).\nMark as finished to automatically move it to your Smart Shopping List?",
                     color = BrandColors.TextSecondary,
                     fontSize = 13.5.sp,
                 )
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(
-                    onClick = {
-                        vm.consumePantryItem(item)
-                        selectedForAction = null
-                    },
-                ) {
-                    Text(
-                        "Mark Finished & Restock",
-                        color = BrandColors.GreenPrimary,
-                        fontWeight = FontWeight.Bold,
-                    )
+                TextButton(onClick = { vm.consumePantryItem(item); selectedForAction = null }) {
+                    Text("Mark Finished & Restock", color = BrandColors.GreenPrimary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { selectedForAction = null }) {
+                TextButton(onClick = { selectedForAction = null }) {
                     Text("Close", color = BrandColors.TextSecondary)
                 }
             },
